@@ -113,6 +113,16 @@ label{font-size:12px;color:var(--muted);display:block;margin:10px 2px 4px;font-w
 .seg{position:relative;display:flex;background:var(--glass2);border-radius:12px;padding:4px;gap:3px;margin:8px 0;flex-wrap:wrap}
 .seg button{position:relative;z-index:1;flex:1;border:none;background:none;color:var(--muted);padding:9px 6px;border-radius:9px;font-weight:650;font-size:13px;transition:color .2s,background-color .2s,box-shadow .2s,transform .18s var(--spring)}
 .seg button:active{transform:scale(.94)}
+.spHead{display:flex;align-items:center;gap:8px;margin:4px 0 10px}.spNav{border:none;background:var(--glass2);color:var(--text,inherit);width:34px;height:34px;border-radius:10px;font-size:18px}
+.spBars{display:flex;align-items:flex-end;gap:6px;height:150px;padding-top:18px}.spB{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;border:none;background:none;padding:0;color:inherit;font:inherit}
+.spB .v{font-size:10px;color:var(--muted);margin-bottom:3px;white-space:nowrap}.spB .bar{width:70%;max-width:34px;min-height:3px;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,#22d3ee,var(--accent,#5b4bf5));transition:height .5s cubic-bezier(.2,.8,.2,1)}
+.spB.zero .bar{background:var(--glass2)}.spB .l{font-size:11px;margin-top:5px;font-weight:650}.spB .d{font-size:10px;color:var(--muted)}.spB.now .l{color:var(--accent)}.spB.sel .bar{box-shadow:0 0 0 2px var(--accent),0 6px 14px -4px var(--accent)}
+.spB.over .bar{background:linear-gradient(180deg,#fb7185,#e11d48)}.spCap{text-align:center;margin-top:10px;min-height:16px}
+#sLegend>div{cursor:pointer;border-radius:8px;padding:2px 4px}#sLegend>div.on{background:var(--glass2)}
+.cdRow{display:block;width:100%;text-align:left;border:none;background:none;color:inherit;font:inherit;padding:9px 2px;border-top:1px solid var(--line,rgba(127,127,127,.15))}
+.cdTop{display:flex;justify-content:space-between;align-items:center;gap:8px}.cdTop i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.cdBar{height:6px;border-radius:4px;background:var(--glass2);margin-top:6px;overflow:hidden}.cdBar span{display:block;height:100%;border-radius:4px}
+.cdList{padding:2px 0 6px 16px}.cdList .item{padding:6px 0}
 .seg button.on{background:var(--glass);color:var(--accent);box-shadow:0 1px 2px rgba(30,27,75,.08),0 4px 10px -4px rgba(91,75,245,.35)}
 body.dark .seg button.on{background:#272f57;color:#fff}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -254,9 +264,11 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
   <!-- STATS -->
   <section class="page" id="p-stats">
     <div class="monthnav"><button class="iconbtn" onclick="shiftMonth(-1)">‹</button><b id="sMonth"></b><button class="iconbtn" onclick="shiftMonth(1)">›</button></div>
-    <div class="glass card"><div class="donut"><svg id="sDonut" width="140" height="140" viewBox="0 0 42 42"></svg><div class="legend" id="sLegend"></div></div></div>
+    <div class="glass card"><div class="donut"><svg id="sDonut" width="140" height="140" viewBox="0 0 42 42" style="cursor:pointer" role="button" aria-label="Show spending details"></svg><div class="legend" id="sLegend"></div></div><div class="mini" style="text-align:center;margin-top:6px" id="sHint">Tap the chart or a category for details</div><div id="sDetail"></div></div>
     <div class="sec" data-i="daily">Daily spending</div>
-    <div class="glass card"><svg id="sDaily" width="100%" height="120" preserveAspectRatio="none"></svg></div>
+    <div class="glass card"><div class="seg" id="spSeg" style="margin-top:0"><button data-v="week" class="on">Week</button><button data-v="month">Month</button></div>
+      <div class="spHead"><button class="spNav" id="spPrev" aria-label="Previous">‹</button><div style="flex:1;text-align:center"><div class="mini" id="spRange"></div><b id="spTotal"></b> <span class="mini" id="spCmp"></span></div><button class="spNav" id="spNext" aria-label="Next">›</button></div>
+      <div class="spBars" id="spBars"></div><div class="mini spCap" id="spCap">Tap a bar to see the details</div></div>
     <div class="sec" data-i="insights">Insights</div>
     <div class="glass card" id="sInsights"></div>
     <div class="sec" data-i="invest">Investments</div>
@@ -320,7 +332,7 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
       <button class="btn" id="lkSetBtn" onclick="lockSetup()">Set 4-digit PIN</button>
       <button class="btn ghost" id="lkBioBtn" onclick="bioToggle()" style="display:none">Turn on fingerprint</button>
       <button class="btn ghost" id="lkOffBtn" onclick="lockOff()" style="display:none">Turn app lock off</button>
-      <div class="hint">Locks this device only. Asks again after 1 minute away from the app.</div>
+      <div class="hint">Locks this device only. Asks again only when the app is closed and opened again.</div>
     </div>
   </section>
 
@@ -675,22 +687,55 @@ function render(){$('loading').style.display='none';applyLang();
  var rec=D.tx.filter(function(t){return LOANT.indexOf(t.type)<0}).sort(function(a,b){return(b.date+b.createdAt)>(a.date+a.createdAt)?1:-1}).slice(0,6);
  $('hRecent').innerHTML=rec.length?rec.map(txRow).join(''):'<div class="empty">No entries yet. Tap + and say "lunch 120".</div>';
  renderActivity();renderStats();renderPeople();var ae=document.activeElement;if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&($('p-more').contains(ae)||$('p-set').contains(ae))))renderMore()}
-function shiftMonth(n){curMonth=new Date(curMonth.getFullYear(),curMonth.getMonth()+n,1);renderActivity();renderStats()}
+function shiftMonth(n){SP.end=null;SP.sel=null;curMonth=new Date(curMonth.getFullYear(),curMonth.getMonth()+n,1);renderActivity();renderStats()}
 function renderActivity(){var m=ym(curMonth);$('aMonth').textContent=curMonth.toLocaleDateString(undefined,{year:'numeric',month:'long'});
  var q=($('aSearch').value||'').toLowerCase();
  var list=monthTx(m).filter(function(t){return LOANT.indexOf(t.type)<0&&(!q||JSON.stringify(t).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return b.date>a.date?1:b.date<a.date?-1:0});
  var byDay={};list.forEach(function(t){(byDay[t.date]=byDay[t.date]||[]).push(t)});
  $('aList').innerHTML=Object.keys(byDay).length?Object.keys(byDay).map(function(d){var tot=byDay[d].filter(function(t){return t.type==='expense'}).reduce(function(a,t){return a+Number(t.ntd)},0);
   return'<div class="sec" style="display:flex;justify-content:space-between"><span>'+d+'</span><span>'+money(tot)+'</span></div><div class="glass card">'+byDay[d].map(txRow).join('')+'</div>'}).join(''):'<div class="glass card empty">Nothing this month.</div>'}
+var SP={mode:'week',end:null,sel:null},CD={open:false,cat:null};
+function renderCatDetail(){var el=$('sDetail');if(!el)return;if(!CD.open){el.innerHTML='';$('sHint').style.display='';document.querySelectorAll('#sLegend>div').forEach(function(d){d.classList.remove('on')});return}
+ $('sHint').style.display='none';var m=ym(curMonth),mt=monthTx(m).filter(function(t){return t.type==='expense'}),by={},cnt={},tot=0;
+ mt.forEach(function(t){by[t.category]=(by[t.category]||0)+Number(t.ntd||0);cnt[t.category]=(cnt[t.category]||0)+1;tot+=Number(t.ntd||0)});
+ var cats=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
+ document.querySelectorAll('#sLegend>div').forEach(function(d){d.classList.toggle('on',d.dataset.cat===CD.cat)});
+ el.innerHTML='<div class="sec" style="margin:12px 0 4px;display:flex;justify-content:space-between"><span>'+curMonth.toLocaleDateString(undefined,{month:'long'})+' · '+mt.length+' entries</span><span>'+money(tot)+'</span></div>'+
+ cats.map(function(c,i){var b=budgetOf(c),pct=tot?by[c]/tot*100:0,col=COLORS[i%COLORS.length],over=b&&by[c]>b;
+  var sub=cnt[c]+' entr'+(cnt[c]>1?'ies':'y')+' · '+Math.round(pct)+'%'+(b?' · budget '+money(b)+(over?' (over by '+money(by[c]-b)+')':' ('+money(b-by[c])+' left)'):'');
+  var w=b?Math.min(100,by[c]/b*100):pct;
+  var list=CD.cat===c?'<div class="cdList">'+mt.filter(function(t){return t.category===c}).sort(function(x,y){return (y.date+(y.createdAt||''))>(x.date+(x.createdAt||''))?1:-1}).map(txRow).join('')+'</div>':'';
+  return'<button class="cdRow" data-cat="'+esc(c)+'"><div class="cdTop"><span><i style="background:'+col+'"></i><b>'+esc(c)+'</b></span><b>'+money(by[c])+'</b></div><div class="mini">'+sub+'</div><div class="cdBar"><span style="width:'+w+'%;background:'+(over?'var(--bad)':col)+'"></span></div></button>'+list}).join('')}
+function dstr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function spendOn(a,b){var o={};D.tx.forEach(function(t){if(t.type==='expense'&&t.date>=a&&t.date<=b)o[t.date]=(o[t.date]||0)+Number(t.ntd||0)});return o}
+function kfmt(v){v=Math.round(v);return v>=10000?(Math.round(v/100)/10)+'k':v.toLocaleString()}
+function renderSpend(){if(!$('spBars'))return;var today=new Date(),ts=dstr(today),DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],items=[],tot=0,prev=0,rng='';
+ if(SP.mode==='week'){if(!SP.end){var e=new Date(today);if(ym(curMonth)!==ym(today))e=new Date(curMonth.getFullYear(),curMonth.getMonth()+1,0);var dw=(e.getDay()+6)%7;e.setDate(e.getDate()-dw+6);SP.end=e}
+  var st=new Date(SP.end);st.setDate(st.getDate()-6);var ps=new Date(st);ps.setDate(ps.getDate()-7);var all=spendOn(dstr(ps),dstr(SP.end));
+  for(var i=0;i<7;i++){var d=new Date(st);d.setDate(st.getDate()+i);var k=dstr(d),v=all[k]||0;tot+=v;items.push({k:k,v:v,l:DN[d.getDay()],d:d.getDate()+'/'+(d.getMonth()+1),now:k===ts,fut:k>ts})}
+  for(var j=0;j<7;j++){var q=new Date(ps);q.setDate(ps.getDate()+j);prev+=all[dstr(q)]||0}
+  rng=st.toLocaleDateString(undefined,{day:'numeric',month:'short'})+' – '+SP.end.toLocaleDateString(undefined,{day:'numeric',month:'short'});
+ }else{var y=curMonth.getFullYear(),mo=curMonth.getMonth(),nd=new Date(y,mo+1,0).getDate(),m0=ym(curMonth),all2=spendOn(m0+'-01',m0+'-31'),pm=new Date(y,mo-1,1),pmk=ym(pm),pall=spendOn(pmk+'-01',pmk+'-31');
+  for(var w=0;w*7<nd;w++){var a=w*7+1,b=Math.min(nd,a+6),v2=0,hasNow=false;for(var dd=a;dd<=b;dd++){var kk=m0+'-'+String(dd).padStart(2,'0');v2+=all2[kk]||0;if(kk===ts)hasNow=true}
+   tot+=v2;items.push({k:m0+'|'+a+'|'+b,v:v2,l:'W'+(w+1),d:a+'–'+b,now:hasNow,fut:(m0+'-'+String(a).padStart(2,'0'))>ts})}
+  Object.keys(pall).forEach(function(k){prev+=pall[k]});rng=curMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})+' · by week'}
+ var mx=Math.max.apply(null,items.map(function(x){return x.v}).concat([1])),bud=D.budgets.reduce(function(a,b){return a+(Number(b.monthly)||0)},0),lim=bud?(SP.mode==='week'?bud/30:bud/4.3):0;
+ $('spRange').textContent=rng;$('spTotal').textContent=money(tot);
+ var diff=prev?Math.round((tot-prev)/prev*100):null;$('spCmp').textContent=diff===null?'':(diff>0?'▲ ':'▼ ')+Math.abs(diff)+'% vs last '+(SP.mode==='week'?'week':'month');$('spCmp').style.color=diff>0?'var(--bad)':'var(--good)';
+ $('spBars').innerHTML=items.map(function(x,i){var h=x.v?Math.max(6,x.v/mx*100):3;var cls='spB'+(x.v?'':' zero')+(x.now?' now':'')+(SP.sel===x.k?' sel':'')+(lim&&x.v>lim?' over':'');
+  return'<button class="'+cls+'" data-k="'+x.k+'" style="opacity:'+(x.fut?.35:1)+'"><span class="v">'+(x.v?kfmt(x.v):'')+'</span><span class="bar" style="height:'+h+'%"></span><span class="l">'+x.l+'</span><span class="d">'+x.d+'</span></button>'}).join('');
+ var sel=items.filter(function(x){return x.k===SP.sel})[0];
+ if(sel){var tl=D.tx.filter(function(t){if(t.type!=='expense')return false;if(SP.mode==='week')return t.date===sel.k;var p=sel.k.split('|'),dn=Number(String(t.date).slice(8,10));return String(t.date).slice(0,7)===p[0]&&dn>=+p[1]&&dn<=+p[2]});
+  var bc={};tl.forEach(function(t){bc[t.category]=(bc[t.category]||0)+Number(t.ntd||0)});var top=Object.keys(bc).sort(function(a,b){return bc[b]-bc[a]}).slice(0,3);
+  $('spCap').textContent=sel.l+' '+sel.d+': '+money(sel.v)+(top.length?' · '+top.map(function(c){return c+' '+kfmt(bc[c])}).join(', '):' · no spending')}
+ else $('spCap').textContent=SP.mode==='week'?'Avg per day '+money(tot/7)+' · tap a bar for details':'Tap a week for details'}
 function renderStats(){var m=ym(curMonth);$('sMonth').textContent=curMonth.toLocaleDateString(undefined,{year:'numeric',month:'long'});
  var mt=monthTx(m).filter(function(t){return t.type==='expense'});var by={},tot=0;mt.forEach(function(t){by[t.category]=(by[t.category]||0)+Number(t.ntd);tot+=Number(t.ntd)});
  var cats=Object.keys(by).sort(function(a,b){return by[b]-by[a]});var off=25,svg='<circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--glass2)" stroke-width="5"/>';
  cats.forEach(function(c,i){var p=by[c]/tot*100;svg+='<circle cx="21" cy="21" r="15.9" fill="none" stroke="'+COLORS[i%COLORS.length]+'" stroke-width="5" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+off+'" stroke-linecap="butt"/>';off-=p});
  svg+='<text x="21" y="22.5" text-anchor="middle" font-size="4.2" font-weight="700" fill="currentColor">'+money(tot).replace('NT$','$')+'</text>';$('sDonut').innerHTML=svg;
- $('sLegend').innerHTML=cats.length?cats.slice(0,8).map(function(c,i){return'<div><i style="background:'+COLORS[i%COLORS.length]+'"></i>'+c+' <span class="mini">'+Math.round(by[c]/tot*100)+'%</span></div>'}).join(''):'<div class="mini">No spending yet</div>';
- var days=new Date(curMonth.getFullYear(),curMonth.getMonth()+1,0).getDate(),dv=[];for(var i=1;i<=days;i++){var ds=m+'-'+String(i).padStart(2,'0');dv.push(mt.filter(function(t){return t.date===ds}).reduce(function(a,t){return a+Number(t.ntd)},0))}
- var mx=Math.max.apply(null,dv.concat([1])),w=100/days;$('sDaily').setAttribute('viewBox','0 0 100 40');
- $('sDaily').innerHTML='<defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#5b4bf5"/></linearGradient></defs>'+dv.map(function(v,i){var hh=v/mx*36;return'<rect x="'+(i*w+w*.15)+'" y="'+(40-hh)+'" width="'+(w*.7)+'" height="'+hh+'" rx=".6" fill="url(#g)"><title>'+(i+1)+': '+Math.round(v)+'</title></rect>'}).join('');
+ $('sLegend').innerHTML=cats.length?cats.slice(0,8).map(function(c,i){return'<div data-cat="'+esc(c)+'"><i style="background:'+COLORS[i%COLORS.length]+'"></i>'+c+' <span class="mini">'+Math.round(by[c]/tot*100)+'%</span></div>'}).join(''):'<div class="mini">No spending yet</div>';
+ var days=new Date(curMonth.getFullYear(),curMonth.getMonth()+1,0).getDate();renderSpend();renderCatDetail();
  var ins=[];if(cats.length){ins.push('Biggest: <b>'+cats[0]+'</b>, '+Math.round(by[cats[0]]/tot*100)+'% of spending ('+money(by[cats[0]])+').')}
  var spentDays=dv.filter(function(v){return v>0}).length;if(spentDays)ins.push('Average per spending day: <b>'+money(tot/spentDays)+'</b>.');
  var pm=new Date(curMonth.getFullYear(),curMonth.getMonth()-1,1),pby={};monthTx(ym(pm)).filter(function(t){return t.type==='expense'}).forEach(function(t){pby[t.category]=(pby[t.category]||0)+Number(t.ntd)});
@@ -767,6 +812,13 @@ function showPage(id){var pg=$('p-'+id);if(!pg)return;document.querySelectorAll(
 /* chip pickers: delegated (inline handlers saw button.form=null instead of window.form) */
 $('fCats').addEventListener('click',function(e){var b=e.target.closest('button[data-cat]');if(!b)return;form.category=b.dataset.cat;renderChips()});
 $('fAccs').addEventListener('click',function(e){var b=e.target.closest('button[data-acc]');if(!b)return;form.account=b.dataset.acc;renderChips()});
+$('sDonut').addEventListener('click',function(){CD.open=!CD.open;CD.cat=null;renderCatDetail()});
+$('sLegend').addEventListener('click',function(e){var d=e.target.closest('div[data-cat]');if(!d)return;CD.open=true;CD.cat=CD.cat===d.dataset.cat?null:d.dataset.cat;renderCatDetail();var r=$('sDetail').querySelector('.cdRow[data-cat="'+CSS.escape(d.dataset.cat)+'"]');if(r&&CD.cat)r.scrollIntoView({behavior:'smooth',block:'nearest'})});
+$('sDetail').addEventListener('click',function(e){if(e.target.closest('.item'))return;var b=e.target.closest('.cdRow');if(!b)return;CD.cat=CD.cat===b.dataset.cat?null:b.dataset.cat;renderCatDetail()});
+$('spSeg').addEventListener('click',function(e){var b=e.target.closest('button[data-v]');if(!b)return;SP.mode=b.dataset.v;SP.sel=null;segSet('spSeg',SP.mode);renderSpend()});
+$('spBars').addEventListener('click',function(e){var b=e.target.closest('.spB');if(!b)return;SP.sel=SP.sel===b.dataset.k?null:b.dataset.k;renderSpend()});
+$('spPrev').addEventListener('click',function(){SP.sel=null;if(SP.mode==='week'){SP.end.setDate(SP.end.getDate()-7);renderSpend()}else if(typeof shiftMonth==='function')shiftMonth(-1)});
+$('spNext').addEventListener('click',function(){SP.sel=null;if(SP.mode==='week'){SP.end.setDate(SP.end.getDate()+7);renderSpend()}else if(typeof shiftMonth==='function')shiftMonth(1)});
 $('fTo').addEventListener('click',function(e){var b=e.target.closest('button[data-to]');if(!b)return;form.to=b.dataset.to;renderChips()});
 /* battery saver: neon spins while the app is open and visible; pauses when the app is closed/backgrounded or the card is off-screen */
 (function(){var b=document.body;
@@ -833,7 +885,7 @@ document.addEventListener('keydown',function(e){if(!$('lock').classList.contains
 $('lkAlt').addEventListener('click',function(){if(lkMode!=='unlock'){lkHide();return}
  ask({title:'Forgot PIN?',body:'This removes the lock and disconnects this device. Your data stays in your Sheet. Connect again with the key from your “Money Tracker: your app key” email.',ok:'Reset',danger:true}).then(function(y){if(!y)return;
   localStorage.removeItem(LOCK_LS);localStorage.removeItem(KEY_LS);localStorage.removeItem(LS);location.reload()})});
-document.addEventListener('visibilitychange',function(){if(!Lk)return;if(document.hidden)lkHiddenAt=Date.now();else if(lkHiddenAt&&Date.now()-lkHiddenAt>RELOCK_MS)lockNow()});
+/* lock only when the app starts again (closed and reopened), not when it comes back from background */
 /* ---------------- wiring ---------------- */
 document.querySelectorAll('nav button[data-p]').forEach(function(b){b.onclick=function(){uiPage(b.dataset.p);document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
  showPage(b.dataset.p)}});

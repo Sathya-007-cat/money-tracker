@@ -239,7 +239,7 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
   <!-- HOME -->
   <section class="page on" id="p-home">
     <div class="tilt"><div class="neon" id="heroCard"><i class="neon-ring" aria-hidden="true"></i><div class="glass card hero">
-      <div style="display:flex;justify-content:space-between;gap:10px"><div><div class="label" data-i="spentMonth">Spent this month</div><div class="big" id="hSpent">NT$0</div></div><div style="text-align:right"><div class="label" data-i="remaining">Remaining balance</div><div class="big" id="hRemain">NT$0</div></div></div>
+      <div style="display:flex;justify-content:space-between;gap:10px"><div><div class="label" data-i="spentMonth">Spent this month</div><div class="big" id="hSpent">NT$0</div></div><div style="text-align:right"><div class="label" data-i="remaining">Remaining balance</div><div class="big" id="hRemain">NT$0</div><div class="mini" id="hDebt" style="cursor:pointer;display:none" onclick="var b=document.querySelector('nav button[data-p=people]');if(b)b.click()"></div></div></div>
       <div class="row">
         <div class="mini"><span data-i="income">Income</span><br><b id="hIncome">0</b></div>
         <div class="mini"><span data-i="today">Today</span><br><b id="hToday">0</b></div>
@@ -650,11 +650,14 @@ function pkey(n){return String(n||'').trim().toLowerCase()}
 function accCur(n){var a=D.accounts.filter(function(x){return x.name===n})[0];return a&&a.currency==='INR'?'INR':'NTD'}
 function inAcc(t){var a=Number(t.amount)||0,ac=accCur(t.account),tc=t.currency==='INR'?'INR':'NTD';if(tc===ac)return a;
  var ntd=Number(t.ntd);if(isNaN(ntd))ntd=tc==='INR'?a/(Number(t.rate)||1):a;return ac==='INR'?ntd*(Number(t.rate)>1?Number(t.rate):(Number(D.settings.lastRate)||1)):ntd}
+var LEGACY_LOANS=['59e3993e-26c9','cb1b2549-db6b','838fe027-bb7c','85ff6b03-c921','9b28c514-89a1','e4dfb257-e15f','78d28d5f-d157','a7c3e1d2-1f4b','b8d4f2e3-2a5c'];
+function isLegacy(t){var id=String(t.id||'');return LEGACY_LOANS.some(function(p){return id.indexOf(p)===0})}
+function debtTotal(){return people().reduce(function(a,p){return a+(p.bal<0?-p.bal:0)},0)}
 function balances(){var bal={},ps={};D.accounts.forEach(function(a){bal[a.name]=Number(a.opening)||0});
  D.tx.forEach(function(t){var v=inAcc(t);if(bal[t.account]===undefined)bal[t.account]=0;
   if(t.type==='expense')bal[t.account]-=v;else if(t.type==='income'||t.type==='adjust')bal[t.account]+=v;
   else if(LOANT.indexOf(t.type)>=0){var k=pkey(t.person),s=ps[k]||0,n=Number(t.ntd)||0;
-   if(t.type==='lend'){s+=n}else if(t.type==='borrow')s-=n;else if(t.type==='repay'){if(s>0){bal[t.account]+=v;s-=n}else s+=n}ps[k]=s}});return bal}
+   if(t.type==='lend'){if(!isLegacy(t))bal[t.account]-=v;s+=n}else if(t.type==='borrow'){if(!isLegacy(t))bal[t.account]+=v;s-=n}else if(t.type==='repay'){var lg=isLegacy(t);if(s>0){if(!lg)bal[t.account]+=v;s-=n}else{if(!lg)bal[t.account]-=v;s+=n}}ps[k]=s}});return bal}
 function personBal(name,beforeRow){var s=0;D.tx.forEach(function(t){if(pkey(t.person)!==pkey(name))return;if(beforeRow&&t._row===beforeRow)return;var v=Number(t.ntd)||0;
  if(t.type==='lend')s+=v;else if(t.type==='borrow')s-=v;else if(t.type==='repay')s+=(s>0?-v:v)});return s}
 function people(){var map={};D.tx.forEach(function(t){if(!t.person)return;var k=pkey(t.person);if(!map[k])map[k]={name:String(t.person).trim(),bal:0,items:[]};
@@ -675,7 +678,7 @@ function render(){$('loading').style.display='none';applyLang();
  var inc=mt.filter(function(t){return t.type==='income'}).reduce(function(a,t){return a+Number(t.ntd)},0);
  var tdy=mt.filter(function(t){return t.type==='expense'&&t.date===todayStr()}).reduce(function(a,t){return a+Number(t.ntd)},0);
  var totalBudget=D.budgets.reduce(function(a,b){return a+(Number(b.monthly)||0)},0);
- countTo($('hSpent'),spent,money);var rem=(function(){var b=balances(),x=0;D.accounts.forEach(function(a){if(a.currency!=='INR')x+=b[a.name]||0});return x})();countTo($('hRemain'),rem,function(v){return(v<-0.5?'−':'')+money(Math.abs(v))});$('hRemain').style.color=rem<0?'#fda29b':'';countTo($('hIncome'),inc,money);countTo($('hToday'),tdy,money);
+ countTo($('hSpent'),spent,money);var rem=(function(){var b=balances(),x=0;D.accounts.forEach(function(a){if(a.currency!=='INR')x+=b[a.name]||0});return x})();countTo($('hRemain'),rem,function(v){return(v<-0.5?'−':'')+money(Math.abs(v))});$('hRemain').style.color=rem<0?'#fda29b':'';var dbt=debtTotal();$('hDebt').style.display=dbt>0.5?'':'none';$('hDebt').textContent='incl. Kadan '+money(dbt)+' ›';countTo($('hIncome'),inc,money);countTo($('hToday'),tdy,money);
  $('hLeft').textContent=totalBudget?money(totalBudget-spent):'Set budgets ›';
  var bal=balances();
  var totN=0,totI=0;D.accounts.forEach(function(a){var v=bal[a.name]||0;if(a.currency==='INR')totI+=v;else totN+=v});

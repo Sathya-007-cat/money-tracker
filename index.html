@@ -140,6 +140,24 @@ body.dark .seg button.on{background:#272f57;color:#fff}
 @keyframes sp{to{transform:rotate(360deg)}}
 .hint{font-size:12px;color:var(--muted);margin-top:6px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.hero{transform:none!important}}
+/* ---- v11 neon frame: one rotating conic layer per box, animated with transform only (GPU compositor, no repaint) ---- */
+:root{--neon:conic-gradient(from 0deg,#22d3ee,#60a5fa 18%,#a855f7 36%,#f472b6 52%,#fb7185 60%,#a855f7 74%,#22d3ee 100%)}
+.tilt{position:relative}
+.neon{position:relative;padding:2.5px;border-radius:24.5px;overflow:hidden;isolation:isolate;margin-bottom:12px;
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(0);transition:transform .35s var(--ease);will-change:transform;
+  box-shadow:0 0 0 1px rgba(168,85,247,.25),0 0 18px -2px rgba(34,211,238,.45),0 0 34px -6px rgba(244,114,182,.45),0 24px 44px -16px rgba(76,43,214,.55)}
+.neon>.hero{margin:0;transform:none;will-change:auto;z-index:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.neon-ring{position:absolute;left:50%;top:50%;width:680px;height:680px;margin:-340px 0 0 -340px;z-index:0;pointer-events:none;
+  background:var(--neon);animation:neonSpin 5s linear infinite;will-change:transform}
+.fab{position:relative;overflow:hidden;isolation:isolate;background:transparent}
+.fab::after{content:"";position:absolute;inset:2.5px;border-radius:15.5px;background:var(--grad);z-index:-1;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.fab .neon-ring{width:120px;height:120px;margin:-60px 0 0 -60px;z-index:-2;animation-duration:3.2s}
+.fab{box-shadow:0 0 14px -2px rgba(34,211,238,.55),0 0 26px -6px rgba(244,114,182,.55),0 14px 28px -8px rgba(124,58,237,.6)}
+@keyframes neonSpin{to{transform:rotate(360deg)}}
+/* battery: spin only while the app is on screen; stop when the app is closed/in background or the card is scrolled out of view */
+body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.neon{transform:none!important}}
+
 </style>
 <style>
 .monthnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
@@ -175,14 +193,14 @@ body.dark .seg button.on{background:#272f57;color:#fff}
 
   <!-- HOME -->
   <section class="page on" id="p-home">
-    <div class="tilt"><div class="glass card hero" id="heroCard">
+    <div class="tilt"><div class="neon" id="heroCard"><i class="neon-ring" aria-hidden="true"></i><div class="glass card hero">
       <div style="display:flex;justify-content:space-between;gap:10px"><div><div class="label" data-i="spentMonth">Spent this month</div><div class="big" id="hSpent">NT$0</div></div><div style="text-align:right"><div class="label" data-i="remaining">Remaining balance</div><div class="big" id="hRemain">NT$0</div></div></div>
       <div class="row">
         <div class="mini"><span data-i="income">Income</span><br><b id="hIncome">0</b></div>
         <div class="mini"><span data-i="today">Today</span><br><b id="hToday">0</b></div>
         <div class="mini"><span data-i="left">Budget left</span><br><b id="hLeft">–</b></div>
       </div>
-    </div></div>
+    </div></div></div>
     <div class="sec" style="display:flex;justify-content:space-between"><span data-i="accounts">Accounts</span><span class="mini">Tap to check balance</span></div>
     <div class="glass card" id="hAccounts"></div>
     <div class="sec" data-i="watch">Budgets to watch</div>
@@ -255,7 +273,7 @@ body.dark .seg button.on{background:#272f57;color:#fff}
 <nav class="glass">
   <button class="on" data-p="home"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><em data-i="home">Home</em></button>
   <button data-p="activity"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></span><em data-i="activity">Activity</em></button>
-  <button class="fab" onclick="openAdd()" aria-label="Add"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="fab" onclick="openAdd()" aria-label="Add"><i class="neon-ring" aria-hidden="true"></i><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button data-p="stats"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 17v-6M11 17V5M16 17v-9M21 17v-3"/></svg></span><em data-i="stats">Stats</em></button>
   <button data-p="people"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg></span><em data-i="people">People</em></button>
   <button data-p="more" style="display:none"></button>
@@ -632,6 +650,11 @@ function showPage(id){var pg=$('p-'+id);if(!pg)return;document.querySelectorAll(
 /* chip pickers: delegated (inline handlers saw button.form=null instead of window.form) */
 $('fCats').addEventListener('click',function(e){var b=e.target.closest('button[data-cat]');if(!b)return;form.category=b.dataset.cat;renderChips()});
 $('fAccs').addEventListener('click',function(e){var b=e.target.closest('button[data-acc]');if(!b)return;form.account=b.dataset.acc;renderChips()});
+/* battery saver: neon spins while the app is open and visible; pauses when the app is closed/backgrounded or the card is off-screen */
+(function(){var b=document.body;
+ function calm(){b.classList.toggle('calm',document.hidden)}
+ document.addEventListener('visibilitychange',calm);calm();
+ var hc=$('heroCard');if(hc&&'IntersectionObserver' in window)new IntersectionObserver(function(es){es.forEach(function(e){hc.classList.toggle('off',!e.isIntersecting)})}).observe(hc)})();
 /* ---------------- wiring ---------------- */
 document.querySelectorAll('nav button[data-p]').forEach(function(b){b.onclick=function(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
  showPage(b.dataset.p)}});

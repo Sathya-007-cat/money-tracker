@@ -254,8 +254,8 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
     <div class="tilt"><div class="neon" id="heroCard"><i class="neon-ring" aria-hidden="true"></i><div class="glass card hero">
       <div style="display:flex;justify-content:space-between;gap:10px"><div><div class="label" data-i="spentMonth">Spent this month</div><div class="big" id="hSpent">NT$0</div></div><div style="text-align:right"><div class="label" data-i="remaining">Remaining balance</div><div class="big" id="hRemain">NT$0</div><div class="mini" id="hDebt" style="cursor:pointer;display:none" onclick="var b=document.querySelector('nav button[data-p=people]');if(b)b.click()"></div></div></div>
       <div class="row">
-        <div class="mini"><span data-i="income">Income</span><br><b id="hIncome">0</b></div>
-        <div class="mini"><span data-i="today">Today</span><br><b id="hToday">0</b></div>
+        <div class="mini" role="button" tabindex="0" style="cursor:pointer" onclick="openDet('income')"><span data-i="income">Income</span> ›<br><b id="hIncome">0</b></div>
+        <div class="mini" role="button" tabindex="0" style="cursor:pointer" onclick="openDet('today')"><span data-i="today">Today</span> ›<br><b id="hToday">0</b></div>
         <div class="mini" id="hLeftBox" role="button" tabindex="0" style="cursor:pointer" onclick="goBudgets()"><span data-i="left">Budget left</span><br><b id="hLeft">–</b></div>
       </div>
     </div></div></div>
@@ -359,6 +359,14 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
     <div class="sec">Suggestions</div>
     <div id="sugList"></div>
     <div class="hint" style="margin-top:6px">Worked out on this phone from your own entries. Nothing is sent anywhere.</div>
+  </section>
+
+  <section class="page" id="p-det">
+    <button class="btn ghost" onclick="goHome()" style="margin:4px 0 2px">‹ Home</button>
+    <div class="seg" id="detSeg" style="margin:10px 0"></div>
+    <div class="glass card"><div class="donut"><svg id="detDonut" width="140" height="140" viewBox="0 0 42 42"></svg><div class="legend" id="detLegend"></div></div></div>
+    <div id="detList"></div>
+    <div class="hint" style="text-align:center">Tap an entry to edit or delete it.</div>
   </section>
 
   <section class="page" id="p-more">
@@ -518,6 +526,26 @@ function connectKey(){var k=$('keyIn').value.trim();if(!k){$('keyMsg').textConte
 function forgetKey(){ask({title:'Disconnect this device?',body:'The app key is removed from this device. Your data stays in your Sheet.',ok:'Disconnect',danger:true}).then(function(y){if(!y)return;
  localStorage.removeItem(KEY_LS);localStorage.removeItem(LS);location.reload()})}
 function openSet(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});$('p-set').classList.add('on');window.scrollTo(0,0);uiPage('set')}
+/* user asked (2026-12-14): tap Today / Income on the home card to see those entries */
+var DET={kind:'today',range:'a'};
+function goHome(){var h=document.querySelector('nav button[data-p="home"]');if(h)h.click()}
+function openDet(k){DET.kind=k;DET.range='a';document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});$('p-det').classList.add('on');window.scrollTo(0,0);uiPage('det');renderDet()}
+function detSet(r){DET.range=r;renderDet()}
+function renderDet(){var pg=$('p-det');if(!pg||!pg.classList.contains('on'))return;var td=todayStr(),y=new Date();y.setDate(y.getDate()-1);var yd=dstr(y),m=ym(new Date()),inc=DET.kind==='income';
+ var opts=inc?[['a','This month'],['b','All']]:[['a','Today'],['b','Yesterday']];
+ $('detSeg').innerHTML=opts.map(function(o){return'<button class="'+(DET.range===o[0]?'on':'')+'" onclick="detSet(\''+o[0]+'\')">'+o[1]+'</button>'}).join('');
+ var list=D.tx.filter(function(t){if(inc)return t.type==='income'&&(DET.range==='b'||String(t.date).slice(0,7)===m);return t.type==='expense'&&t.date===(DET.range==='a'?td:yd)})
+  .sort(function(a,b){return (String(b.date)+(b.createdAt||''))>(String(a.date)+(a.createdAt||''))?1:-1});
+ var by={},tot=0;list.forEach(function(t){var v=Number(t.ntd)||0;by[t.category||'Other']=(by[t.category||'Other']||0)+v;tot+=v});
+ var cats=Object.keys(by).sort(function(a,b){return by[b]-by[a]}),off=25,svg='<circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--glass2)" stroke-width="5"/>';
+ if(tot>0)cats.forEach(function(c,i){var p=by[c]/tot*100;svg+='<circle cx="21" cy="21" r="15.9" fill="none" stroke="'+COLORS[i%COLORS.length]+'" stroke-width="5" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+off+'"/>';off-=p});
+ svg+='<text x="21" y="22.5" text-anchor="middle" font-size="4.2" font-weight="700" fill="currentColor">'+money(tot).replace('NT$','$')+'</text>';$('detDonut').innerHTML=svg;
+ $('detLegend').innerHTML=cats.length?cats.slice(0,8).map(function(c,i){return'<div><i style="background:'+COLORS[i%COLORS.length]+'"></i>'+esc(c)+' <span class="mini">'+money(by[c])+'</span></div>'}).join(''):'<div class="mini">'+(inc?'No income here yet':'No spending here 🌱')+'</div>';
+ var title=inc?(DET.range==='a'?'Income this month':'All income'):(DET.range==='a'?'Spent today':'Spent yesterday');
+ var byM={};list.forEach(function(t){var k=inc&&DET.range==='b'?String(t.date).slice(0,7):'x';(byM[k]=byM[k]||[]).push(t)});
+ $('detList').innerHTML=list.length?Object.keys(byM).sort().reverse().map(function(k){var g=byM[k],gt=g.reduce(function(a,t){return a+(Number(t.ntd)||0)},0);
+  return'<div class="sec" style="display:flex;justify-content:space-between"><span>'+(k==='x'?title:k)+' · '+g.length+'</span><span>'+money(gt)+'</span></div><div class="glass card">'+g.map(txRow).join('')+'</div>'}).join('')
+  :'<div class="sec">'+title+'</div><div class="glass card empty">Nothing here.</div>'}
 function goBudgets(){openMore();setTimeout(function(){var b=$('mBudgets');if(b)b.scrollIntoView({behavior:'smooth',block:'start'})},120)}
 function openSug(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});$('p-sug').classList.add('on');window.scrollTo(0,0);uiPage('sug');renderSug(true)}
 function openMore(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});$('p-more').classList.add('on');window.scrollTo(0,0);uiPage('more')}
@@ -723,7 +751,7 @@ function render(){$('loading').style.display='none';applyLang();
  $('hBudgets').innerHTML=bw.length?bw.map(function(x){var p=Math.min(100,x.s/x.b*100);return'<div style="margin:8px 2px"><div style="display:flex;justify-content:space-between"><span>'+(ICON[x.c]||'')+' '+x.c+'</span><span class="mini">'+money(x.s)+' / '+money(x.b)+'</span></div><div class="bar'+(x.s>x.b?' over':'')+'"><i style="width:'+p+'%"></i></div></div>'}).join(''):'<div class="empty">Set category budgets in Settings to get alerts.</div>';
  var rec=D.tx.filter(function(t){return LOANT.indexOf(t.type)<0}).sort(function(a,b){return(b.date+b.createdAt)>(a.date+a.createdAt)?1:-1}).slice(0,6);
  $('hRecent').innerHTML=rec.length?rec.map(txRow).join(''):'<div class="empty">No entries yet. Tap + and say "lunch 120".</div>';
- renderActivity();renderStats();renderPeople();renderSug();var ae=document.activeElement,npi=$('nextPay');if(npi&&ae!==npi)npi.value=nextPayStr();if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&($('p-more').contains(ae)||$('p-set').contains(ae))))renderMore()}
+ renderActivity();renderStats();renderPeople();renderSug();renderDet();var ae=document.activeElement,npi=$('nextPay');if(npi&&ae!==npi)npi.value=nextPayStr();if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&($('p-more').contains(ae)||$('p-set').contains(ae))))renderMore()}
 function shiftMonth(n){SP.end=null;SP.sel=null;curMonth=new Date(curMonth.getFullYear(),curMonth.getMonth()+n,1);renderActivity();renderStats()}
 function renderActivity(){var m=ym(curMonth);$('aMonth').textContent=curMonth.toLocaleDateString(undefined,{year:'numeric',month:'long'});
  var q=($('aSearch').value||'').toLowerCase();

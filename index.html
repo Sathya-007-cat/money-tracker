@@ -737,7 +737,7 @@ function renderStats(){var m=ym(curMonth);$('sMonth').textContent=curMonth.toLoc
  $('sLegend').innerHTML=cats.length?cats.slice(0,8).map(function(c,i){return'<div data-cat="'+esc(c)+'"><i style="background:'+COLORS[i%COLORS.length]+'"></i>'+c+' <span class="mini">'+Math.round(by[c]/tot*100)+'%</span></div>'}).join(''):'<div class="mini">No spending yet</div>';
  var days=new Date(curMonth.getFullYear(),curMonth.getMonth()+1,0).getDate();renderSpend();renderCatDetail();
  var ins=[];if(cats.length){ins.push('Biggest: <b>'+cats[0]+'</b>, '+Math.round(by[cats[0]]/tot*100)+'% of spending ('+money(by[cats[0]])+').')}
- var spentDays=dv.filter(function(v){return v>0}).length;if(spentDays)ins.push('Average per spending day: <b>'+money(tot/spentDays)+'</b>.');
+ var spentDays=Object.keys(mt.reduce(function(a,t){if(Number(t.ntd)>0)a[t.date]=1;return a},{})).length;if(spentDays)ins.push('Average per spending day: <b>'+money(tot/spentDays)+'</b>.');
  var pm=new Date(curMonth.getFullYear(),curMonth.getMonth()-1,1),pby={};monthTx(ym(pm)).filter(function(t){return t.type==='expense'}).forEach(function(t){pby[t.category]=(pby[t.category]||0)+Number(t.ntd)});
  cats.forEach(function(c){if(pby[c]&&by[c]>pby[c]*1.3&&by[c]-pby[c]>300)ins.push(c+' is up <b>'+Math.round((by[c]/pby[c]-1)*100)+'%</b> vs last month.')});
  cats.forEach(function(c){var b=budgetOf(c);if(b&&by[c]>b)ins.push('<span style="color:var(--bad)">'+c+' over budget by '+money(by[c]-b)+'.</span>')});

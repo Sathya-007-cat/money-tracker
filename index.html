@@ -148,12 +148,46 @@ body.dark .seg button.on{background:#272f57;color:#fff}
   box-shadow:0 0 0 1px rgba(168,85,247,.25),0 0 18px -2px rgba(34,211,238,.45),0 0 34px -6px rgba(244,114,182,.45),0 24px 44px -16px rgba(76,43,214,.55)}
 .neon>.hero{margin:0;transform:none;will-change:auto;z-index:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
 .neon-ring{position:absolute;left:50%;top:50%;width:680px;height:680px;margin:-340px 0 0 -340px;z-index:0;pointer-events:none;
-  background:var(--neon);animation:neonSpin 5s linear infinite;will-change:transform}
+  background:var(--neon);animation:neonSpin var(--nd,5s) linear infinite;will-change:transform}
 .fab{position:relative;overflow:hidden;isolation:isolate;background:transparent}
 .fab::after{content:"";position:absolute;inset:2.5px;border-radius:15.5px;background:var(--grad);z-index:-1;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
-.fab .neon-ring{width:120px;height:120px;margin:-60px 0 0 -60px;z-index:-2;animation-duration:3.2s}
+.fab .neon-ring{width:120px;height:120px;margin:-60px 0 0 -60px;z-index:-2;animation-duration:calc(var(--nd,5s)*.64)}
 .fab{box-shadow:0 0 14px -2px rgba(34,211,238,.55),0 0 26px -6px rgba(244,114,182,.55),0 14px 28px -8px rgba(124,58,237,.6)}
 @keyframes neonSpin{to{transform:rotate(360deg)}}
+/* ---- v14 appearance settings (this device): colour themes, neon styles, animation on/off ---- */
+body[data-pal="ocean"]{--accent:#3b82f6;--accent2:#06b6d4;--grad:linear-gradient(135deg,#2563eb 0%,#3b82f6 45%,#06b6d4 100%);--hero:linear-gradient(140deg,#0b1f4d 0%,#1d4ed8 45%,#0891b2 100%)}
+body[data-pal="sunset"]{--accent:#f43f5e;--accent2:#f59e0b;--grad:linear-gradient(135deg,#e11d48 0%,#f43f5e 45%,#f59e0b 100%);--hero:linear-gradient(140deg,#3b0a1e 0%,#be123c 45%,#ea580c 80%,#f59e0b 100%)}
+body[data-pal="emerald"]{--accent:#10b981;--accent2:#14b8a6;--grad:linear-gradient(135deg,#059669 0%,#10b981 45%,#0ea5e9 100%);--hero:linear-gradient(140deg,#022c22 0%,#047857 45%,#0d9488 75%,#0284c7 100%)}
+body[data-pal="rose"]{--accent:#ec4899;--accent2:#8b5cf6;--grad:linear-gradient(135deg,#db2777 0%,#ec4899 45%,#8b5cf6 100%);--hero:linear-gradient(140deg,#3b0764 0%,#9d174d 45%,#db2777 70%,#7c3aed 100%)}
+body[data-pal="gold"]{--accent:#d39e2f;--accent2:#f59e0b;--grad:linear-gradient(135deg,#1e293b 0%,#a16207 55%,#f2c35b 100%);--hero:linear-gradient(140deg,#0b0f1c 0%,#1e293b 45%,#7c5a12 75%,#d39e2f 100%)}
+body[data-neon="theme"]{--neon:conic-gradient(from 0deg,var(--accent),var(--accent2) 30%,#ffffff 45%,var(--accent2) 60%,var(--accent) 100%)}
+body[data-neon="fire"]{--neon:conic-gradient(from 0deg,#f97316,#facc15 20%,#ef4444 45%,#fb7185 60%,#f59e0b 80%,#f97316 100%)}
+body[data-neon="ice"]{--neon:conic-gradient(from 0deg,#22d3ee,#e0f2fe 25%,#60a5fa 50%,#a5f3fc 75%,#22d3ee 100%)}
+body[data-neon="none"] .neon-ring{display:none}
+body[data-neon="none"] .neon{padding:0}
+body[data-neon="none"] .fab::after{inset:0;border-radius:18px}
+body.noanim .neon-ring{animation:none}
+body.noanim .page.enter,body.noanim .page.enter *{animation:none!important}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.swatches button{width:44px;height:44px;border-radius:14px;border:2px solid transparent;box-shadow:var(--shadow);padding:0;position:relative}
+.swatches button.on{border-color:var(--text)}
+.swatches button.on::after{content:"\2713";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+/* ---- v13 app lock (PIN + fingerprint) ---- */
+.lock{position:fixed;inset:0;z-index:90;background:var(--bg1);display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;gap:6px;user-select:none}
+.lock.on{display:flex}
+.lock h3{margin:6px 0 2px;font-size:20px}
+.lock .dots{display:flex;gap:16px;margin:18px 0 8px}
+.lock .dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--accent);transition:background .15s}
+.lock .dots i.f{background:var(--accent)}
+.lock .dots.bad{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.lock .msg{min-height:18px;font-size:13px;color:var(--muted);text-align:center}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px;margin-top:10px}
+.pad button{height:72px;border-radius:50%;border:1px solid var(--stroke);background:var(--glass);color:var(--text);font-size:26px;font-weight:600;box-shadow:var(--shadow)}
+.pad button:active{transform:scale(.92)}
+.pad button.fn{border:none;background:transparent;box-shadow:none;font-size:15px;color:var(--muted)}
+.lock .link{margin-top:14px;background:none;border:none;color:var(--muted);font-size:13px;text-decoration:underline}
+
 /* battery: spin only while the app is on screen; stop when the app is closed/in background or the card is scrolled out of view */
 body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.neon{transform:none!important}}
@@ -166,7 +200,7 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
 .sync{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-top:3px}
 .sync i{width:7px;height:7px;border-radius:50%;background:var(--good);display:inline-block}
 .sync.busy i{background:var(--gold)}.sync.off i{background:var(--bad)}
-.mbg{position:fixed;inset:0;background:rgba(8,10,30,.5);z-index:70;display:none;align-items:center;justify-content:center;padding:20px}
+.mbg{position:fixed;inset:0;background:rgba(8,10,30,.5);z-index:95;display:none;align-items:center;justify-content:center;padding:20px}
 .mbg.on{display:flex}
 .modal{width:100%;max-width:380px;padding:22px;background:var(--glass);border-radius:22px;border:1px solid var(--stroke);box-shadow:var(--lift);animation:modalIn .3s var(--spring) both}
 @keyframes modalIn{from{opacity:0;transform:scale(.9) translate3d(0,10px,0)}}
@@ -187,7 +221,8 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
     <div><h1 id="hello">Money</h1><div class="sync" id="sync"><i></i><span>Synced</span></div></div>
     <div style="display:flex;gap:8px">
       <button class="iconbtn" onclick="toggleTheme()" id="themeBtn" aria-label="Theme"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
-      <button class="iconbtn" onclick="openMore()" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
+      <button class="iconbtn" onclick="openMore()" aria-label="Accounts, budgets and stocks"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
+      <button class="iconbtn" onclick="openSet()" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </header>
 
@@ -240,9 +275,10 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
     <div id="pList"></div>
   </section>
 
-  <!-- MORE -->
-  <section class="page" id="p-more">
+  <!-- SETTINGS -->
+  <section class="page" id="p-set">
     <div class="sec" data-i="settings">Settings</div>
+    <div class="sec" style="margin-top:6px">Profile &amp; display</div>
     <div class="glass card">
       <label data-i="lang">Language</label>
       <div class="seg" id="langSeg"><button data-v="en">English</button><button data-v="ta">தமிழ்</button><button data-v="zh">中文</button></div>
@@ -253,6 +289,43 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
       <label data-i="inrRate">INR per 1 NTD (for display)</label>
       <input id="dispRate" type="number" step="0.01" placeholder="e.g. 2.75" onchange="saveSet('displayRate',this.value)">
     </div>
+    <div class="sec">Theme colour</div>
+    <div class="glass card">
+      <div class="swatches" id="palSw">
+        <button data-v="aurora" style="background:linear-gradient(135deg,#5b4bf5,#7c3aed,#00b4d8)" aria-label="Aurora"></button>
+        <button data-v="ocean" style="background:linear-gradient(135deg,#2563eb,#06b6d4)" aria-label="Ocean"></button>
+        <button data-v="sunset" style="background:linear-gradient(135deg,#e11d48,#f59e0b)" aria-label="Sunset"></button>
+        <button data-v="emerald" style="background:linear-gradient(135deg,#059669,#0ea5e9)" aria-label="Emerald"></button>
+        <button data-v="rose" style="background:linear-gradient(135deg,#db2777,#8b5cf6)" aria-label="Rose"></button>
+        <button data-v="gold" style="background:linear-gradient(135deg,#1e293b,#d39e2f)" aria-label="Black gold"></button>
+      </div>
+      <label>Light or dark</label>
+      <div class="seg" id="modeSeg"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+    </div>
+    <div class="sec">Animation</div>
+    <div class="glass card">
+      <label>Animations</label>
+      <div class="seg" id="animSeg"><button data-v="on">On</button><button data-v="off">Off (saves battery)</button></div>
+      <label>Neon outline</label>
+      <div class="seg" id="neonSeg"><button data-v="rainbow">Rainbow</button><button data-v="theme">Theme</button><button data-v="fire">Fire</button><button data-v="ice">Ice</button><button data-v="none">None</button></div>
+      <label>Neon speed</label>
+      <div class="seg" id="spdSeg"><button data-v="slow">Slow</button><button data-v="normal">Normal</button><button data-v="fast">Fast</button></div>
+      <label>3D tilt on the balance card</label>
+      <div class="seg" id="tiltSeg"><button data-v="on">On</button><button data-v="off">Off</button></div>
+      <div class="hint">Saved on this device. Animations stop by themselves when the app is closed.</div>
+    </div>
+    <div class="sec">Security</div>
+    <div class="glass card">
+      <div class="mini" id="lkState" style="font-size:13px">Off</div>
+      <button class="btn" id="lkSetBtn" onclick="lockSetup()">Set 4-digit PIN</button>
+      <button class="btn ghost" id="lkBioBtn" onclick="bioToggle()" style="display:none">Turn on fingerprint</button>
+      <button class="btn ghost" id="lkOffBtn" onclick="lockOff()" style="display:none">Turn app lock off</button>
+      <div class="hint">Locks this device only. Asks again after 1 minute away from the app.</div>
+    </div>
+  </section>
+
+  <!-- MORE -->
+  <section class="page" id="p-more">
     <div class="sec" data-i="accounts">Accounts</div>
     <div class="glass card" id="mAccounts"></div>
     <div class="sec" data-i="budgets">Monthly budgets (NTD)</div>
@@ -310,6 +383,10 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
 <div class="toast glass" id="toast"></div>
 <div class="mbg" id="mbg"><div class="modal"><h3 id="mTitle"></h3><p id="mBody"></p><input id="mInput" inputmode="decimal" style="display:none">
  <div class="row"><button class="btn ghost" id="mNo">Cancel</button><button class="btn" id="mYes">OK</button></div></div></div>
+<div class="lock" id="lock"><div class="brand" style="margin:0">M</div><h3 id="lkTitle">Enter PIN</h3>
+ <div class="dots" id="lkDots"><i></i><i></i><i></i><i></i></div><div class="msg" id="lkMsg"></div>
+ <div class="pad" id="lkPad"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button class="fn" id="lkBio" data-k="bio">Fingerprint</button><button>0</button><button class="fn" data-k="del">⌫</button></div>
+ <button class="link" id="lkAlt"></button></div>
 <div class="setup" id="setup"><div class="glass">
  <div class="brand">M</div><h3 style="margin:0 0 6px;font-size:20px">Connect Money Tracker</h3>
  <p class="mini" style="line-height:1.6;font-size:14px;margin:0 0 12px">Open the link from the “Money Tracker: your app key” email, or paste the key from that email here. You do this once on each device.</p>
@@ -391,8 +468,8 @@ function load(d){D=d;outbox.forEach(applyOp);cache();render()}
 function ask(o){return new Promise(function(res){$('mTitle').textContent=o.title||'';$('mBody').textContent=o.body||'';
  var inp=$('mInput');inp.style.display=o.input!=null?'block':'none';inp.value=o.input!=null?o.input:'';
  $('mYes').textContent=o.ok||'OK';$('mNo').textContent=o.cancel||'Cancel';$('mYes').className='btn'+(o.danger?' danger':'');
- $('mbg').classList.add('on');if(o.input!=null)setTimeout(function(){inp.focus();inp.select()},50);
- function done(v){$('mbg').classList.remove('on');$('mYes').onclick=$('mNo').onclick=null;res(v)}
+ $('mbg').classList.add('on');uiPush('modal');if(o.input!=null)setTimeout(function(){inp.focus();inp.select()},50);
+ function done(v){$('mbg').classList.remove('on');$('mYes').onclick=$('mNo').onclick=null;uiDone('modal');res(v)}
  $('mYes').onclick=function(){done(o.input!=null?inp.value:true)};$('mNo').onclick=function(){done(o.input!=null?null:false)}})}
 function showSetup(msg){$('loading').style.display='none';$('setup').classList.add('on');$('keyMsg').textContent=msg||'';}
 function connectKey(){var k=$('keyIn').value.trim();if(!k){$('keyMsg').textContent='Paste the key first.';return}
@@ -402,7 +479,8 @@ function connectKey(){var k=$('keyIn').value.trim();if(!k){$('keyMsg').textConte
   else $('keyMsg').textContent='No connection. Check the internet and try again.'})}
 function forgetKey(){ask({title:'Disconnect this device?',body:'The app key is removed from this device. Your data stays in your Sheet.',ok:'Disconnect',danger:true}).then(function(y){if(!y)return;
  localStorage.removeItem(KEY_LS);localStorage.removeItem(LS);location.reload()})}
-function openMore(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});$('p-more').classList.add('on');window.scrollTo(0,0)}
+function openSet(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});$('p-set').classList.add('on');window.scrollTo(0,0);uiPage('set')}
+function openMore(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});$('p-more').classList.add('on');window.scrollTo(0,0);uiPage('more')}
 function tint(name){var h=0;String(name).split('').forEach(function(c){h=(h*31+c.charCodeAt(0))>>>0});return COLORS[h%COLORS.length]}
 function mono(name){var n=String(name||'?').replace(/[^A-Za-z0-9஀-௿一-鿿 ]/g,'').trim()||'?';var w=n.split(/\s+/);
  var ini=(w.length>1&&/^[A-Za-z]/.test(w[1])?w[0].charAt(0)+w[1].charAt(0):n.slice(0,2)).replace(/^(.)(.)$/,function(m,a,b){return a.toUpperCase()+b.toLowerCase()});
@@ -489,7 +567,7 @@ function parseInvoice(s){if(!s||s.length<77||!/^[A-Z]{2}\d{8}/.test(s))return nu
  if(isNaN(total))return null;return{no:no,date:y+'-'+mo+'-'+d,total:total,seller:seller,items:items.slice(0,4)}}
 
 /* ---------------- add / edit sheet ---------------- */
-function openAdd(tx){$('sheet').classList.add('on');$('bg').classList.add('on');var fb=document.querySelector('.fab');if(fb)fb.classList.add('open');
+function openAdd(tx){if(uiStack.indexOf('sheet')<0)uiPush('sheet');$('sheet').classList.add('on');$('bg').classList.add('on');var fb=document.querySelector('.fab');if(fb)fb.classList.add('open');
  form={type:'expense',category:'Food',account:'Cash',id:null,source:'manual'};
  $('qText').value='';$('fAmount').value='';$('fCur').value='NTD';$('fRate').value=D.settings.lastRate||'';$('fNote').value='';$('fPerson').value='';$('fDate').value=todayStr();
  $('delBtn').style.display='none';
@@ -497,7 +575,8 @@ function openAdd(tx){$('sheet').classList.add('on');$('bg').classList.add('on');
   $('fAmount').value=tx.amount;$('fCur').value=tx.currency;$('fRate').value=tx.rate;$('fNote').value=tx.note;$('fPerson').value=tx.person;$('fDate').value=tx.date;$('delBtn').style.display='block'}
  else setType('expense');
  toggleRate();renderChips();setTimeout(function(){if(!tx&&$('sheet').classList.contains('on'))$('qText').focus({preventScroll:true})},380)}
-function closeAdd(){$('sheet').classList.remove('on');$('bg').classList.remove('on');var fb=document.querySelector('.fab');if(fb)fb.classList.remove('open');if(document.activeElement)document.activeElement.blur()}
+function closeAdd(){closeAddRaw();uiDone('sheet')}
+function closeAddRaw(){$('sheet').classList.remove('on');$('bg').classList.remove('on');var fb=document.querySelector('.fab');if(fb)fb.classList.remove('open');if(document.activeElement)document.activeElement.blur()}
 function setType(t){form.type=t;document.querySelectorAll('#typeSeg button').forEach(function(b){b.classList.toggle('on',b.dataset.v===t)});
  $('personBox').style.display=(t==='lend'||t==='borrow'||t==='repay')?'block':'none';
  if(t==='income'&&D.incomeCategories.indexOf(form.category)<0)form.category='Stipend';
@@ -552,7 +631,7 @@ function txRow(t){var sign=(t.type==='income'||t.type==='borrow'||(t.type==='adj
  var amtTxt=t.currency==='INR'?'₹'+Number(t.amount).toLocaleString():'NT$'+Number(t.amount).toLocaleString();
  return'<div class="item" onclick="openTx(\''+esc(t.id)+'\')">'+mono(t.category)+'<div class="t"><div>'+esc(t.note||t.category)+'</div><div class="mini">'+esc(t.category)+' · '+esc(t.account)+(t.person?' · '+esc(t.person):'')+' · '+esc(t.date)+'</div></div><div class="amt '+cls+'">'+sign+amtTxt+'</div></div>'}
 function render(){$('loading').style.display='none';applyLang();
- var dk=D.settings.theme==='dark';document.body.classList.toggle('dark',dk);$('themeBtn').innerHTML=dk?SVGI.sun:SVGI.moon;$('themeColor').setAttribute('content',dk?'#080b18':'#f3f4fb');
+ var dk=D.settings.theme==='dark';document.body.classList.toggle('dark',dk);$('themeBtn').innerHTML=dk?SVGI.sun:SVGI.moon;$('themeColor').setAttribute('content',dk?'#080b18':'#f3f4fb');if($('modeSeg'))segSet('modeSeg',dk?'dark':'light');
  var h=new Date().getHours();$('hello').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(D.settings.name?', '+D.settings.name:'');
  var m=ym(new Date()),mt=monthTx(m);
  var spent=mt.filter(function(t){return t.type==='expense'}).reduce(function(a,t){return a+Number(t.ntd)},0);
@@ -570,7 +649,7 @@ function render(){$('loading').style.display='none';applyLang();
  $('hBudgets').innerHTML=bw.length?bw.map(function(x){var p=Math.min(100,x.s/x.b*100);return'<div style="margin:8px 2px"><div style="display:flex;justify-content:space-between"><span>'+(ICON[x.c]||'')+' '+x.c+'</span><span class="mini">'+money(x.s)+' / '+money(x.b)+'</span></div><div class="bar'+(x.s>x.b?' over':'')+'"><i style="width:'+p+'%"></i></div></div>'}).join(''):'<div class="empty">Set category budgets in Settings to get alerts.</div>';
  var rec=D.tx.filter(function(t){return LOANT.indexOf(t.type)<0}).sort(function(a,b){return(b.date+b.createdAt)>(a.date+a.createdAt)?1:-1}).slice(0,6);
  $('hRecent').innerHTML=rec.length?rec.map(txRow).join(''):'<div class="empty">No entries yet. Tap + and say "lunch 120".</div>';
- renderActivity();renderStats();renderPeople();var ae=document.activeElement;if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&$('p-more').contains(ae)))renderMore()}
+ renderActivity();renderStats();renderPeople();var ae=document.activeElement;if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&($('p-more').contains(ae)||$('p-set').contains(ae))))renderMore()}
 function shiftMonth(n){curMonth=new Date(curMonth.getFullYear(),curMonth.getMonth()+n,1);renderActivity();renderStats()}
 function renderActivity(){var m=ym(curMonth);$('aMonth').textContent=curMonth.toLocaleDateString(undefined,{year:'numeric',month:'long'});
  var q=($('aSearch').value||'').toLowerCase();
@@ -631,7 +710,16 @@ function exportCSV(){var m=ym(curMonth),rows=[['Date','Type','Amount','Currency'
 
 
 /* ---------------- motion helpers (transform/opacity only, rAF-driven) ---------------- */
-var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var RM0=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),RM=RM0;
+/* ---------------- appearance prefs (this device only) ---------------- */
+var UI_LS='mt_ui_v1',UI=(function(){try{return JSON.parse(localStorage.getItem(UI_LS))||{}}catch(e){return{}}})();
+var NSPD={slow:'8s',normal:'5s',fast:'3s'};
+function uiApply(){var b=document.body;b.dataset.pal=UI.pal||'aurora';b.dataset.neon=UI.neon||'rainbow';
+ b.style.setProperty('--nd',NSPD[UI.spd||'normal']);b.classList.toggle('noanim',UI.anim==='off');RM=RM0||UI.anim==='off';
+ if(UI.anim==='off'||UI.tilt==='off'){var h=$('heroCard');if(h){h.style.setProperty('--rx','0deg');h.style.setProperty('--ry','0deg')}}
+ if($('palSw')){document.querySelectorAll('#palSw button').forEach(function(x){x.classList.toggle('on',x.dataset.v===(UI.pal||'aurora'))});
+  segSet('animSeg',UI.anim||'on');segSet('neonSeg',UI.neon||'rainbow');segSet('spdSeg',UI.spd||'normal');segSet('tiltSeg',UI.tilt||'on');segSet('modeSeg',D.settings.theme==='dark'?'dark':'light')}}
+function uiSet(k,v){UI[k]=v;try{localStorage.setItem(UI_LS,JSON.stringify(UI))}catch(e){}uiApply()}
 function countTo(el,val,fmt){if(!el)return;var from=el._v;el._v=val;
  if(RM||from==null||from===val||document.hidden){el.textContent=fmt(val);return}
  var t0=performance.now(),d=650;cancelAnimationFrame(el._raf);
@@ -641,7 +729,7 @@ function showPage(id){var pg=$('p-'+id);if(!pg)return;document.querySelectorAll(
  clearTimeout(pg._et);pg._et=setTimeout(function(){pg.classList.remove('enter')},900)}
 (function(){var h=null,raf=0,tx=0,ty=0;
  function apply(){raf=0;if(!h)return;h.style.setProperty('--rx',ty+'deg');h.style.setProperty('--ry',tx+'deg');h.style.setProperty('--gx',(50+tx*6)+'%');h.style.setProperty('--gy',(30-ty*6)+'%')}
- function move(e){if(!h)h=$('heroCard');if(!h||RM)return;var r=h.getBoundingClientRect();var px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;
+ function move(e){if(!h)h=$('heroCard');if(!h||RM||UI.tilt==='off')return;var r=h.getBoundingClientRect();var px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;
   tx=Math.max(-1,Math.min(1,px*2))*7;ty=Math.max(-1,Math.min(1,py*2))*-6;h.style.transition='transform .12s linear';if(!raf)raf=requestAnimationFrame(apply)}
  function reset(){if(!h)return;tx=0;ty=0;h.style.transition='';if(!raf)raf=requestAnimationFrame(apply)}
  document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#heroCard'))move(e)},{passive:true});
@@ -660,13 +748,73 @@ $('fAccs').addEventListener('click',function(e){var b=e.target.closest('button[d
  if(r._d===d)return;r._d=d;r.style.width=r.style.height=d+'px';r.style.margin=(-d/2)+'px 0 0 '+(-d/2)+'px'}
  var boxes=[$('heroCard'),document.querySelector('.fab')].filter(Boolean);boxes.forEach(fit);
  if(window.ResizeObserver){var ro=new ResizeObserver(function(es){es.forEach(function(e){fit(e.target)})});boxes.forEach(function(b){ro.observe(b)})}})();
+/* ---------------- back button: each open layer (popup, add sheet, PIN setup, non-home page) takes one history step; back closes the top one; on Home, back leaves the app ---------------- */
+var uiStack=[],uiSkip=0;
+function uiPush(n){uiStack.push(n);history.pushState({ui:uiStack.length},'')}
+function uiDone(n){var i=uiStack.lastIndexOf(n);if(i<0)return;uiStack.splice(i,1);uiSkip++;history.back()}
+function uiPage(id){if(id==='home')uiDone('page');else if(uiStack.indexOf('page')<0)uiPush('page')}
+window.addEventListener('popstate',function(){if(uiSkip){uiSkip--;return}var t=uiStack.pop();
+ if(t==='modal'){if($('mNo').onclick)$('mNo').onclick()}
+ else if(t==='sheet')closeAddRaw();
+ else if(t==='lockset'){lkMode='unlock';$('lock').classList.remove('on');lkBuf='';lkDots()}
+ else if(t==='page'){var h=document.querySelector('nav button[data-p="home"]');if(h)h.click()}});
+/* ---------------- app lock: 4-digit PIN (salted PBKDF2 hash, this device only) + optional fingerprint (WebAuthn platform authenticator) ---------------- */
+var LOCK_LS='mt_lock_v1',RELOCK_MS=60000;
+var Lk=(function(){try{return JSON.parse(localStorage.getItem(LOCK_LS))}catch(e){return null}})();
+var lkMode='unlock',lkBuf='',lkFirst='',lkFails=0,lkUntil=0,lkHiddenAt=0,lkResolve=null;
+function b64(u){return btoa(String.fromCharCode.apply(null,new Uint8Array(u))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function ub64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})}
+function rnd(n){return crypto.getRandomValues(new Uint8Array(n))}
+function pinHash(pin,salt){return crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']).then(function(k){
+ return crypto.subtle.deriveBits({name:'PBKDF2',salt:ub64(salt),iterations:150000,hash:'SHA-256'},k,256)}).then(b64)}
+function saveLk(){if(Lk)localStorage.setItem(LOCK_LS,JSON.stringify(Lk));else localStorage.removeItem(LOCK_LS);lockUI()}
+function bioOK(){return !!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext)}
+function lkDots(){document.querySelectorAll('#lkDots i').forEach(function(d,i){d.classList.toggle('f',i<lkBuf.length)})}
+function lkShow(mode){lkMode=mode;lkBuf='';lkDots();$('lkMsg').textContent='';
+ $('lkTitle').textContent=mode==='unlock'?'Enter PIN':mode==='set1'?'Choose a 4-digit PIN':'Enter the same PIN again';
+ $('lkBio').style.visibility=(mode==='unlock'&&Lk&&Lk.cred)?'visible':'hidden';
+ $('lkAlt').textContent=mode==='unlock'?'Forgot PIN?':'Cancel';$('lock').classList.add('on')}
+function lkHide(){var wasSet=lkMode!=='unlock';$('lock').classList.remove('on');lkBuf='';lkDots();if(wasSet){lkMode='unlock';uiDone('lockset')}}
+function lockNow(){if(!Lk||$('lock').classList.contains('on'))return;closeAdd();lkShow('unlock');if(Lk.cred)setTimeout(bioUnlock,250)}
+function lkBad(m){var d=$('lkDots');d.classList.remove('bad');void d.offsetWidth;d.classList.add('bad');lkBuf='';setTimeout(lkDots,200);$('lkMsg').textContent=m}
+function lkDigit(k){if(lkMode==='unlock'&&Date.now()<lkUntil){$('lkMsg').textContent='Too many tries. Wait '+Math.ceil((lkUntil-Date.now())/1000)+' s.';return}
+ if(lkBuf.length>=4)return;lkBuf+=k;lkDots();if(lkBuf.length<4)return;var pin=lkBuf;
+ if(lkMode==='set1'){lkFirst=pin;setTimeout(function(){lkShow('set2')},150);return}
+ if(lkMode==='set2'){if(pin!==lkFirst){lkFirst='';lkBad('PINs did not match. Try again.');setTimeout(function(){lkShow('set1')},900);return}
+  var salt=b64(rnd(16));pinHash(pin,salt).then(function(h){Lk={salt:salt,hash:h,cred:Lk&&Lk.cred||null};saveLk();lkHide();toast('App lock is on')});return}
+ pinHash(pin,Lk.salt).then(function(h){if(h===Lk.hash){lkFails=0;lkHide()}else{lkFails++;if(lkFails>=5){lkUntil=Date.now()+30000;lkFails=0;lkBad('Too many tries. Wait 30 s.')}else lkBad('Wrong PIN')}})}
+function bioUnlock(){if(!Lk||!Lk.cred||!bioOK())return;
+ navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub64(Lk.cred)}],userVerification:'required',timeout:60000}})
+ .then(function(c){if(c&&$('lock').classList.contains('on'))lkHide()}).catch(function(){$('lkMsg').textContent='Use your fingerprint or enter your PIN'})}
+function lockSetup(){uiPush('lockset');lkShow('set1')}
+function lockOff(){ask({title:'Turn app lock off?',body:'The app will open without a PIN or fingerprint on this device.',ok:'Turn off',danger:true}).then(function(y){if(!y)return;Lk=null;saveLk();toast('App lock is off')})}
+function bioToggle(){if(!Lk)return;if(Lk.cred){Lk.cred=null;saveLk();toast('Fingerprint off');return}
+ if(!bioOK()){toast('Fingerprint is not available here');return}
+ navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Money Tracker'},user:{id:rnd(16),name:'money-lock',displayName:'Money Tracker lock'},
+  pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,attestation:'none',
+  authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'}}})
+ .then(function(c){Lk.cred=b64(c.rawId);saveLk();toast('Fingerprint is on')}).catch(function(e){toast('Fingerprint was not set up')})}
+function lockUI(){var on=!!Lk;$('lkState').textContent=on?('On: PIN'+(Lk.cred?' + fingerprint':'')):'Off';
+ $('lkSetBtn').textContent=on?'Change PIN':'Set 4-digit PIN';$('lkBioBtn').style.display=on&&bioOK()?'block':'none';
+ $('lkBioBtn').textContent=Lk&&Lk.cred?'Turn off fingerprint':'Turn on fingerprint';$('lkOffBtn').style.display=on?'block':'none'}
+$('lkPad').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var k=b.dataset.k;
+ if(k==='del'){lkBuf=lkBuf.slice(0,-1);lkDots()}else if(k==='bio')bioUnlock();else lkDigit(b.textContent)});
+document.addEventListener('keydown',function(e){if(!$('lock').classList.contains('on'))return;if(/^[0-9]$/.test(e.key))lkDigit(e.key);else if(e.key==='Backspace'){lkBuf=lkBuf.slice(0,-1);lkDots()}});
+$('lkAlt').addEventListener('click',function(){if(lkMode!=='unlock'){lkHide();return}
+ ask({title:'Forgot PIN?',body:'This removes the lock and disconnects this device. Your data stays in your Sheet. Connect again with the key from your “Money Tracker: your app key” email.',ok:'Reset',danger:true}).then(function(y){if(!y)return;
+  localStorage.removeItem(LOCK_LS);localStorage.removeItem(KEY_LS);localStorage.removeItem(LS);location.reload()})});
+document.addEventListener('visibilitychange',function(){if(!Lk)return;if(document.hidden)lkHiddenAt=Date.now();else if(lkHiddenAt&&Date.now()-lkHiddenAt>RELOCK_MS)lockNow()});
 /* ---------------- wiring ---------------- */
-document.querySelectorAll('nav button[data-p]').forEach(function(b){b.onclick=function(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
+document.querySelectorAll('nav button[data-p]').forEach(function(b){b.onclick=function(){uiPage(b.dataset.p);document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
  showPage(b.dataset.p)}});
 document.querySelectorAll('#typeSeg button').forEach(function(b){b.onclick=function(){setType(b.dataset.v)}});
+document.querySelectorAll('#palSw button').forEach(function(b){b.onclick=function(){uiSet('pal',b.dataset.v)}});
+[['animSeg','anim'],['neonSeg','neon'],['spdSeg','spd'],['tiltSeg','tilt']].forEach(function(p){document.querySelectorAll('#'+p[0]+' button').forEach(function(b){b.onclick=function(){uiSet(p[1],b.dataset.v);b.blur()}})});
+document.querySelectorAll('#modeSeg button').forEach(function(b){b.onclick=function(){segSet('modeSeg',b.dataset.v);saveSet('theme',b.dataset.v);b.blur()}});
+uiApply();
 document.querySelectorAll('#langSeg button').forEach(function(b){b.onclick=function(){segSet('langSeg',b.dataset.v);saveSet('lang',b.dataset.v);b.blur()}});
 document.querySelectorAll('#curSeg button').forEach(function(b){b.onclick=function(){segSet('curSeg',b.dataset.v);saveSet('displayCurrency',b.dataset.v);b.blur()}});
-function boot(){var m=location.hash.match(/^#k=([A-Za-z0-9_-]{16,200})$/);
+function boot(){lockUI();if(Lk)lockNow();var m=location.hash.match(/^#k=([A-Za-z0-9_-]{16,200})$/);
  if(m){localStorage.setItem(KEY_LS,m[1]);history.replaceState(null,'',location.pathname+location.search)}
  var had=false;try{var c=JSON.parse(localStorage.getItem(LS));if(c&&c.tx){D=c;outbox.forEach(applyOp);render();had=true}}catch(e){}
  if(!apiKey()){showSetup();return}

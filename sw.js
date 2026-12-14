@@ -1,6 +1,6 @@
 // Keeps the app shell on the phone so it opens instantly and works offline.
 // Data requests (to script.google.com) are never cached here.
-var CACHE = 'money-v21';
+var CACHE = 'money-v22';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

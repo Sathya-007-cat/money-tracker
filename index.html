@@ -306,6 +306,7 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
     <div class="sec" style="margin-top:6px">Money setup</div>
     <div class="glass card">
       <button class="setRow" onclick="openMore()"><span>Accounts, budgets &amp; stocks<span class="mini">Starting balances, monthly limits, your shares</span></span><span>›</span></button>
+      <div class="setRow" style="margin-top:10px;cursor:default"><span>Next stipend date<span class="mini">No fixed date? Leave it empty: I plan for the worst case, 2 months after your last stipend.</span></span><input type="date" id="nextPay" onchange="setNextPay(this.value)" style="width:auto;max-width:150px"></div>
     </div>
     <div class="sec">Profile &amp; display</div>
     <div class="glass card">
@@ -714,7 +715,7 @@ function render(){$('loading').style.display='none';applyLang();
  $('hBudgets').innerHTML=bw.length?bw.map(function(x){var p=Math.min(100,x.s/x.b*100);return'<div style="margin:8px 2px"><div style="display:flex;justify-content:space-between"><span>'+(ICON[x.c]||'')+' '+x.c+'</span><span class="mini">'+money(x.s)+' / '+money(x.b)+'</span></div><div class="bar'+(x.s>x.b?' over':'')+'"><i style="width:'+p+'%"></i></div></div>'}).join(''):'<div class="empty">Set category budgets in Settings to get alerts.</div>';
  var rec=D.tx.filter(function(t){return LOANT.indexOf(t.type)<0}).sort(function(a,b){return(b.date+b.createdAt)>(a.date+a.createdAt)?1:-1}).slice(0,6);
  $('hRecent').innerHTML=rec.length?rec.map(txRow).join(''):'<div class="empty">No entries yet. Tap + and say "lunch 120".</div>';
- renderActivity();renderStats();renderPeople();renderSug();var ae=document.activeElement;if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&($('p-more').contains(ae)||$('p-set').contains(ae))))renderMore()}
+ renderActivity();renderStats();renderPeople();renderSug();var ae=document.activeElement,npi=$('nextPay');if(npi&&ae!==npi)npi.value=nextPayStr();if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&($('p-more').contains(ae)||$('p-set').contains(ae))))renderMore()}
 function shiftMonth(n){SP.end=null;SP.sel=null;curMonth=new Date(curMonth.getFullYear(),curMonth.getMonth()+n,1);renderActivity();renderStats()}
 function renderActivity(){var m=ym(curMonth);$('aMonth').textContent=curMonth.toLocaleDateString(undefined,{year:'numeric',month:'long'});
  var q=($('aSearch').value||'').toLowerCase();
@@ -814,7 +815,7 @@ var SL={
   oweT:'You owe {p} {x}',since:'Since {d} ({n} days). ',canPay:'You can repay it now and still have {x}.',cantPay:'Repaying it now would put you at −{x}.',
   owedT:'{p} owes you {x}',given:'Given {d}, {n} days ago. ',more:'That is more than the {rem} you have now. ',askNow:'Ask for it back now.',setDate:'Set a date with {p} to return it.',
   nologT:'Nothing added today',nologB:'No entries today. If you spent anything, add it now. Missing entries make every number here wrong.',
-  aWeek:'See the week',aDet:'See details',aBud:'Check budgets',aSetBud:'Set budgets',aPeople:'Open People',aAdd:'Add entry',aAcc:'Check accounts',aKadan:'See kadan',
+  capHowSet:' (Date you set.)',capHowGuess:' No date set, so I plan for the worst case: 2 months after your last stipend.',aSetDate:'Set stipend date',aWeek:'See the week',aDet:'See details',aBud:'Check budgets',aSetBud:'Set budgets',aPeople:'Open People',aAdd:'Add entry',aAcc:'Check accounts',aKadan:'See kadan',
   title:'Suggestions',hint:'Worked out on this phone from your own entries. Nothing is sent anywhere.',allGood:'All good. Nothing to warn you about right now. 👍',
   roast:['Panni, en da ivlo selavu pannura? 🐷💸🔥','Loosu maari selavu pannura! 🤪💸💸🙈','Arivu illa unakku? 🧠❌🤦‍♂️💰','Kaasu enna marathula kaaikudha? 🌳💵🍃😡','Periya Bill Gates nu nenapo? 🤑🎩💎🙄','Periya vaari vallal ivaru! 👑🎁💸😤','Konjam kooda control illaya? 😤🛑💳','Stipend varra varaikum pattini kedakka poriya? 🍚😵🪫','Wallet azhudhu da! 👛😭💧','ATM ah nee? 🏧🤡💸'],
   praise:['Super da! 👏💰🌟','Semma control! 🔥🛡️💪','Kaasu marathula kaaikaadhu nu purinjiduchu 🌳😎👍','Gethu! Ippadiye maintain pannu 🏆💵✨','Smart spending boss! 🧠💯🎉','Wallet sirikkudhu! 👛😄💚']},
@@ -838,7 +839,7 @@ var SL={
   oweT:'{p}-க்கு {x} தர வேண்டும்',since:'{d} முதல் ({n} நாட்கள்). ',canPay:'இப்போது திருப்பி கொடுத்தாலும் {x} மீதி இருக்கும்.',cantPay:'இப்போது திருப்பி கொடுத்தால் −{x} ஆகிவிடும்.',
   owedT:'{p} உனக்கு {x} தர வேண்டும்',given:'{d} அன்று கொடுத்தது, {n} நாட்கள் ஆச்சு. ',more:'அது இப்போது உன்னிடம் உள்ள {rem}-ஐ விட அதிகம். ',askNow:'இப்போதே திருப்பி கேள்.',setDate:'{p}-உடன் திருப்பி தர ஒரு தேதி முடிவு செய்.',
   nologT:'இன்று எதுவும் சேர்க்கவில்லை',nologB:'இன்று entries இல்லை. ஏதாவது செலவு செய்திருந்தால் இப்போதே சேர். விடுபட்ட entries எல்லா கணக்கையும் தவறாக்கும்.',
-  aWeek:'வாரத்தை பார்',aDet:'விவரம் பார்',aBud:'Budgets பார்',aSetBud:'Budgets அமை',aPeople:'நபர்கள்',aAdd:'Entry சேர்',aAcc:'கணக்குகள் பார்',aKadan:'கடன் பார்',
+  capHowSet:' (நீ அமைத்த தேதி.)',capHowGuess:' தேதி அமைக்கவில்லை, அதனால் மோசமான நிலைக்கு திட்டமிடுகிறேன்: கடைசி stipend-க்கு 2 மாதம் கழித்து.',aSetDate:'Stipend தேதி அமை',aWeek:'வாரத்தை பார்',aDet:'விவரம் பார்',aBud:'Budgets பார்',aSetBud:'Budgets அமை',aPeople:'நபர்கள்',aAdd:'Entry சேர்',aAcc:'கணக்குகள் பார்',aKadan:'கடன் பார்',
   title:'பரிந்துரைகள்',hint:'உன் சொந்த entries-ஐ வைத்து இந்த phone-லேயே கணக்கிடப்பட்டது. எதுவும் வெளியே அனுப்பப்படவில்லை.',allGood:'எல்லாம் சரி. இப்போது எச்சரிக்க எதுவும் இல்லை. 👍',
   roast:['பன்னி, ஏன்டா இவ்ளோ செலவு பண்ற? 🐷💸🔥','லூசு மாதிரி செலவு பண்ற! 🤪💸💸🙈','அறிவு இல்ல உனக்கு? 🧠❌🤦‍♂️💰','காசு என்ன மரத்துலயா காய்க்குது? 🌳💵🍃😡','பெரிய Bill Gates-னு நெனப்போ? 🤑🎩💎🙄','பெரிய வாரி வள்ளல் இவரு! 👑🎁💸😤','கொஞ்சம் கூட control இல்லையா? 😤🛑💳','Stipend வர வரைக்கும் பட்டினி கிடக்க போறியா? 🍚😵🪫','Wallet அழுது டா! 👛😭💧','நீ என்ன ATM-ஆ? 🏧🤡💸'],
   praise:['சூப்பர் டா! 👏💰🌟','செம்ம control! 🔥🛡️💪','காசு மரத்துல காய்க்காதுன்னு புரிஞ்சிடுச்சு 🌳😎👍','கெத்து! இப்படியே maintain பண்ணு 🏆💵✨','Smart spending boss! 🧠💯🎉','Wallet சிரிக்குது! 👛😄💚']},
@@ -862,7 +863,7 @@ var SL={
   oweT:'你欠 {p} {x}',since:'從 {d} 起（{n} 天）。',canPay:'現在還清後還剩 {x}。',cantPay:'現在還清會變成 −{x}。',
   owedT:'{p} 欠你 {x}',given:'{d} 借出，已經 {n} 天。',more:'比你現在手上的 {rem} 還多。',askNow:'現在就要回來。',setDate:'跟 {p} 約好還錢的日期。',
   nologT:'今天還沒記帳',nologB:'今天沒有任何紀錄。有花錢就現在記下來，漏記會讓所有數字都不準。',
-  aWeek:'看本週',aDet:'看明細',aBud:'看預算',aSetBud:'設定預算',aPeople:'借貸',aAdd:'記一筆',aAcc:'看帳戶',aKadan:'看借款',
+  capHowSet:'（你設定的日期。）',capHowGuess:'沒有設定日期，所以以最壞情況計算：上次獎學金後 2 個月。',aSetDate:'設定獎學金日期',aWeek:'看本週',aDet:'看明細',aBud:'看預算',aSetBud:'設定預算',aPeople:'借貸',aAdd:'記一筆',aAcc:'看帳戶',aKadan:'看借款',
   title:'建議',hint:'在這支手機上用你自己的紀錄計算，不會傳到任何地方。',allGood:'一切正常，目前沒有需要提醒的。👍',
   roast:['豬喔，怎麼花這麼多？🐷💸🔥','像傻瓜一樣亂花！🤪💸💸🙈','你有沒有腦袋？🧠❌🤦‍♂️💰','錢是樹上長出來的嗎？🌳💵🍃😡','以為自己是比爾蓋茲？🤑🎩💎🙄','好大方的大善人喔！👑🎁💸😤','一點節制都沒有？😤🛑💳','要餓到下次發錢嗎？🍚😵🪫','錢包在哭了！👛😭💧','你是提款機嗎？🏧🤡💸'],
   praise:['太棒了！👏💰🌟','超會控制！🔥🛡️💪','終於知道錢不是樹上長的 🌳😎👍','厲害！繼續保持 🏆💵✨','聰明消費！🧠💯🎉','錢包在笑了！👛😄💚']}};
@@ -881,13 +882,14 @@ function buildSug(){var out=[],now=new Date(),td=dstr(now),m=ym(now),dom=now.get
  var today=sumR(td,td),avg=hd>=7?sumR(back(hd),back(1))/hd:0;
  var bal=balances(),rem=0;D.accounts.forEach(function(a){if(a.currency!=='INR')rem+=bal[a.name]||0});
  // 1. daily limit until the next stipend (biggest income of the last 45 days, one month later)
- var inc=D.tx.filter(function(t){return t.type==='income'&&t.date>=back(45)}).sort(function(a,b){return Number(b.ntd)-Number(a.ntd)})[0];
- if(inc&&Number(inc.ntd)>=1000){var d=new Date(String(inc.date).slice(0,10)+'T00:00:00');d.setMonth(d.getMonth()+1);if(d<=now)d.setMonth(d.getMonth()+1);
+ var inc=D.tx.filter(function(t){return t.type==='income'&&Number(t.ntd)>=1000}).sort(function(a,b){return a.date>b.date?-1:1})[0],npd=nextPayStr(),how='';
+ // stipend has no fixed date and can come 2 months late: use the date the user set, else plan for the worst case (2 months after the last stipend)
+ if((npd&&npd>td)||inc){var d;if(npd&&npd>td){d=new Date(npd+'T00:00:00');how=sl('capHowSet')}else{d=new Date(String(inc.date).slice(0,10)+'T00:00:00');d.setMonth(d.getMonth()+2);while(d<=now)d.setMonth(d.getMonth()+1);how=sl('capHowGuess')}
   var days=Math.max(1,Math.round((d-new Date(td+'T00:00:00'))/864e5)),cap=(rem+today)/days,V={d:fmtD(dstr(d)),n:days,cap:nt(cap),today:nt(today),top:top(td,td),left:nt(cap-today)};
   if(rem<0)add('neg:'+td,'bad','🔴',sl('negT'),sl('negB',{x:nt(-rem)}),'home','aAcc');
-  else if(today>cap)add('cap:'+td,'bad','🛑',sl('capOverT'),sl('capOverB',V));
-  else if(now.getHours()>=18&&today<=cap*0.7)add('capgood:'+td,'good','✅',sl('capT',V),sl('capB',V));
-  else add('cap:'+td,today>cap*0.7?'warn':'info',today>cap*0.7?'⚠️':'💡',sl('capT',V),sl('capB',V))}
+  else if(today>cap)add('cap:'+td,'bad','🛑',sl('capOverT'),sl('capOverB',V)+how,npd>td?'':'set',npd>td?'':'aSetDate');
+  else if(now.getHours()>=18&&today<=cap*0.7)add('capgood:'+td,'good','✅',sl('capT',V),sl('capB',V)+how);
+  else add('cap:'+td,today>cap*0.7?'warn':'info',today>cap*0.7?'⚠️':'💡',sl('capT',V),sl('capB',V)+how,npd>td?'':'set',npd>td?'':'aSetDate')}
  var dbt=debtTotal();if(dbt>0.5&&rem-dbt<0)add('own:'+Math.round(rem-dbt),'bad','🧾',sl('ownT',{x:nt(dbt-rem)}),sl('ownB',{rem:nt(rem),dbt:nt(dbt)}),'people','aKadan');
  // 2. today vs usual day
  if(avg>0&&today>Math.max(100,2*avg))add('today:'+td,'bad','📛',sl('todayT',{k:(today/avg).toFixed(1)}),sl('todayB',{today:nt(today),avg:nt(avg),top:top(td,td)}));
@@ -930,7 +932,7 @@ function roastable(x){return x.lvl==='bad'&&/^(cap|today|total):|^bud:.*:over$/.
 function pick(arr,k){var h=0;String(k).split('').forEach(function(c){h=(h*31+c.charCodeAt(0))>>>0});return arr[h%arr.length]}
 function roast(k){return pick(sl('roast'),k)}
 function praise(k){return pick(sl('praise'),k)}
-function sugAct(a){if(a==='budgets')goBudgets();else if(a==='add')openAdd();else{var b=document.querySelector('nav button[data-p="'+a+'"]');if(b)b.click()}}
+function sugAct(a){if(a==='set')openSet();else if(a==='budgets')goBudgets();else if(a==='add')openAdd();else{var b=document.querySelector('nav button[data-p="'+a+'"]');if(b)b.click()}}
 function renderSug(markSeen){var list=buildSug(),seen=sugSeen(),n=0;
  list.forEach(function(x){x.isNew=(x.lvl==='bad'||x.lvl==='warn')&&!seen[x.k];if(x.isNew)n++});
  var bd=$('sugBadge');if(bd){bd.textContent=n>9?'9+':n;bd.style.display=n?'':'none'}
@@ -955,6 +957,9 @@ function saveL(n){if(n==='accounts'){var ch=[];D.accounts.forEach(function(a){if
 function saveBudgets(){D.budgets=[].map.call(document.querySelectorAll('.bIn'),function(i){return{category:i.dataset.c,monthly:Number(i.value)||0}});saveL('budgets')}
 function manualPrice(sym){ask({title:'Price for '+sym,body:'Today\'s closing price',input:'',ok:'Save'}).then(function(p){if(!p||isNaN(parseFloat(p)))return;queue('setManualPrice',[sym,parseFloat(p)]);toast('Saved')})}
 function saveSet(k,v){queue('saveSetting',[k,v])}
+/* next stipend date, stored as a number like 20270214 so the sheet never turns it into a date */
+function nextPayStr(){var n=String(Number(D.settings.nextPay)||'');return n.length===8?n.slice(0,4)+'-'+n.slice(4,6)+'-'+n.slice(6):''}
+function setNextPay(v){saveSet('nextPay',v?Number(String(v).replace(/-/g,'')):'')}
 function toggleTheme(){saveSet('theme',D.settings.theme==='dark'?'light':'dark')}
 function exportCSV(){var m=ym(curMonth),rows=[['Date','Type','Amount','Currency','Rate','NTD','Category','Account','Person','Note']];
  monthTx(m).forEach(function(t){rows.push([t.date,t.type,t.amount,t.currency,t.rate,t.ntd,t.category,t.account,t.person,t.note])});

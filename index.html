@@ -42,6 +42,9 @@ body.dark::before{background:radial-gradient(60% 60% at 15% 20%,rgba(124,58,237,
 .card{padding:16px;margin-bottom:12px}
 header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 16px}
 header h1{font-size:21px;margin:0;font-weight:700;letter-spacing:-.3px}
+header h1 .nm{position:relative;display:inline-block}
+header h1 .crown{position:absolute;left:50%;top:-15px;width:22px;height:16px;transform:translateX(-50%) rotate(-8deg);filter:drop-shadow(0 1px 2px rgba(180,120,0,.45));pointer-events:none;animation:crownIn .5s ease-out}
+@keyframes crownIn{from{opacity:0;transform:translate(-50%,-6px) rotate(-8deg)}to{opacity:1;transform:translateX(-50%) rotate(-8deg)}}
 .iconbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--stroke);
   background:var(--glass);color:var(--text);font-size:16px;box-shadow:var(--shadow);transition:transform .18s var(--spring)}
 .iconbtn:active{transform:scale(.9)}
@@ -734,7 +737,7 @@ function txRow(t){var sign=(t.type==='income'||t.type==='borrow'||(t.type==='adj
  return'<div class="item" onclick="openTx(\''+esc(t.id)+'\')">'+mono(t.category)+'<div class="t"><div>'+esc(t.note||t.category)+'</div><div class="mini">'+esc(t.category)+' · '+esc(t.account)+(t.person?' · '+esc(t.person):'')+' · '+esc(t.date)+'</div></div><div class="amt '+cls+'">'+sign+amtTxt+'</div></div>'}
 function render(){$('loading').style.display='none';applyLang();
  var dk=D.settings.theme==='dark';document.body.classList.toggle('dark',dk);$('themeBtn').innerHTML=dk?SVGI.sun:SVGI.moon;$('themeColor').setAttribute('content',dk?'#080b18':'#f3f4fb');if($('modeSeg'))segSet('modeSeg',dk?'dark':'light');
- var h=new Date().getHours();$('hello').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(D.settings.name?', '+D.settings.name:'');
+ var h=new Date().getHours(),he=$('hello'),g=(h<12?'Good morning':h<18?'Good afternoon':'Good evening'),nmv=String(D.settings.name||'').trim();he.textContent=g+(nmv?', ':'');if(nmv){var ns=document.createElement('span');ns.className='nm';ns.textContent=nmv;ns.insertAdjacentHTML('beforeend','<svg class="crown" viewBox="0 0 24 17" aria-hidden="true"><defs><linearGradient id="crG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#E0A100"/></linearGradient></defs><path d="M2 5l5 4.5L12 2l5 7.5L22 5l-2 9H4z" fill="url(#crG)" stroke="#B57F00" stroke-width="1" stroke-linejoin="round"/><rect x="4" y="13.6" width="16" height="2.4" rx="1" fill="#E0A100"/><circle cx="2" cy="5" r="1.6" fill="#FFD23F"/><circle cx="12" cy="2" r="1.8" fill="#FF5C8A"/><circle cx="22" cy="5" r="1.6" fill="#FFD23F"/></svg>');he.appendChild(ns);}
  var m=ym(new Date()),mt=monthTx(m);
  var spent=mt.filter(function(t){return t.type==='expense'}).reduce(function(a,t){return a+Number(t.ntd)},0);
  var inc=mt.filter(function(t){return t.type==='income'}).reduce(function(a,t){return a+Number(t.ntd)},0);

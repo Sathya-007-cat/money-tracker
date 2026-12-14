@@ -231,6 +231,7 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
 .sg .tx a{display:inline-block;margin-top:7px;font-size:13px;font-weight:650;color:var(--accent);cursor:pointer;text-decoration:none}
 .sg.bad{border-left:4px solid var(--bad)}.sg.warn{border-left:4px solid var(--gold)}.sg.good{border-left:4px solid var(--good)}.sg.info{border-left:4px solid var(--accent)}
 .sg.new .tx b:after{content:'NEW';margin-left:8px;font-size:10px;padding:1px 6px;border-radius:6px;background:var(--bad);color:#fff;vertical-align:2px}
+.sg .tx p.roast{margin-top:7px;color:var(--bad);font-weight:650;font-size:14px}.sg .tx p.praise{margin-top:7px;color:var(--good);font-weight:650;font-size:14px}
 .setRow{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;color:inherit;font:inherit;font-size:15px;text-align:left;padding:4px 2px;cursor:pointer}
 .setRow .mini{display:block;margin-top:3px;font-weight:400}
 .accNow{font-size:12px;color:var(--muted);margin:-2px 0 8px 4px}
@@ -464,7 +465,7 @@ function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMont
 function dispCur(){return D.settings.displayCurrency||'NTD'}
 function money(ntd,raw){var c=dispCur();if(c==='INR'&&Number(D.settings.displayRate)){return '₹'+Math.round(ntd*Number(D.settings.displayRate)).toLocaleString()}
  return 'NT$'+(Math.round(ntd*100)/100).toLocaleString()}
-function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(function(){t.classList.remove('on')},1800)}
+function toast(m,ms){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},ms||1800)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var API_URL='https://script.google.com/macros/s/AKfycbzcaE-AQTjTKeys_3qMJsvJc2Zgr-p5n4RMMeiShae4Z2MH6l17_IpR8q0xbJyz_sVj/exec';
 var KEY_LS='mt_key',OUT_LS='mt_outbox';
@@ -661,7 +662,7 @@ function checkBalance(i){var a=D.accounts[i];if(!a)return;var bal=balances(),cur
  if(t.currency==='INR'){t.rate=Number(D.settings.lastRate)||1}
  queue('saveTx',[t]);toast('Balance updated')})})}
 function delTx(){var id=form.id;if(!id)return;ask({title:'Delete this entry?',body:'This removes it from your Sheet too.',ok:'Delete',danger:true}).then(function(y){if(!y)return;closeAdd();queue('deleteTx',[id]);toast('Deleted')})}
-function checkBudget(t){if(t.type!=='expense')return;var b=budgetOf(t.category);if(!b)return;
+function checkBudget(t){if(t.type!=='expense')return;var ro=buildSug().filter(roastable)[0];if(ro){setTimeout(function(){toast(roast(ro.k)+' '+ro.t,4500)},1900);return}var b=budgetOf(t.category);if(!b)return;
  var s=monthTx(String(t.date).slice(0,7)).filter(function(x){return x.type==='expense'&&x.category===t.category}).reduce(function(a,x){return a+Number(x.ntd)},0);
  if(s>b)setTimeout(function(){toast(t.category+' over budget: '+money(s)+' / '+money(b))},1900);
  else if(s>b*.8)setTimeout(function(){toast(t.category+' at '+Math.round(s/b*100)+'% of budget')},1900)}
@@ -791,8 +792,83 @@ function quickSettle(i){var p=window._ps[i];if(!p||!p.bal)return;openAdd();setTy
 var SUG_LS='mt_sug_seen';
 function sugSeen(){try{return JSON.parse(localStorage.getItem(SUG_LS))||{}}catch(e){return{}}}
 function nt(v){return 'NT$'+Math.round(v).toLocaleString()}
+/* suggestion texts per app language (English / Tamil / Chinese) */
+var SL={
+ en:{
+  capOverT:'Over your daily limit',capOverB:'To last until your next stipend (around {d}, {n} days), you can spend {cap} a day. Today: {today} ({top}). Stop for today.',
+  capT:'Daily limit: {cap}',capB:'Until your next stipend (around {d}, {n} days). Today used {today}, {left} left today.',
+  negT:'You are below zero',negB:'Your accounts add up to −{x}. Either an income is missing or an entry is wrong. Fix it before spending anything more.',
+  ownT:'Without borrowed money: −{x}',ownB:'Your {rem} includes {dbt} kadan. Your own money is below zero, so every NT$ you spend now is borrowed.',
+  todayT:'Today is {k}× your usual day',todayB:'Today {today} vs usual {avg}. Biggest: {top}. Was each one really needed?',
+  weekT:'This week: +{p}% vs last week',weekB:'Since Monday {wk} vs {lw} last week by this day.',weekDrv:' Most of the jump is {c} (+{x}).',
+  weekGoodT:'Down {p}% vs last week',weekGoodB:'Since Monday {wk} vs {lw} last week by this day. Hold this pace.',
+  catT:'{c} {cw} this week, usual {u}',catB:'Behind it: {top}. Cut {c} to {d} a day for the rest of the week.',
+  repT:'{n} {c} buys this week = {s}',repB:'Small buys add up. That is about {m} a month at this rate.',
+  budOverT:'{c} over budget by {x}',budOverB:'{s} of {lim}. Biggest: {top}. No more {c} this month unless it is essential.',
+  bud80T:'{c}: {p}% used, {n} days to go',bud80B:'{x} left. That is {d} a day from now on.',
+  totalT:'Monthly budget crossed by {x}',totalB:'{s} spent against {tb}.',
+  paceT:'Heading for {p} this month',paceB:'Your budget is {tb}. To stay inside it, spend at most {d} a day from today.',
+  budGoodT:'All budgets on track',budGoodB:'{s} spent of {tb} with {n} days to go. Every category is under 80%.',
+  noBudT:'No budgets set',noBudB:'Without limits I can only compare you with yourself.',noBudSug:' Start with: {list} (10% under your current pace).',noBudFood:' Set one for Food at least.',
+  zeroT:'Zero spending yesterday',zeroB:'Not a single NT$ spent on {d}. That is how money stays.',
+  oweT:'You owe {p} {x}',since:'Since {d} ({n} days). ',canPay:'You can repay it now and still have {x}.',cantPay:'Repaying it now would put you at −{x}.',
+  owedT:'{p} owes you {x}',given:'Given {d}, {n} days ago. ',more:'That is more than the {rem} you have now. ',askNow:'Ask for it back now.',setDate:'Set a date with {p} to return it.',
+  nologT:'Nothing added today',nologB:'No entries today. If you spent anything, add it now. Missing entries make every number here wrong.',
+  aWeek:'See the week',aDet:'See details',aBud:'Check budgets',aSetBud:'Set budgets',aPeople:'Open People',aAdd:'Add entry',aAcc:'Check accounts',aKadan:'See kadan',
+  title:'Suggestions',hint:'Worked out on this phone from your own entries. Nothing is sent anywhere.',allGood:'All good. Nothing to warn you about right now. 👍',
+  roast:['Panni, en da ivlo selavu pannura? 🐷💸🔥','Loosu maari selavu pannura! 🤪💸💸🙈','Arivu illa unakku? 🧠❌🤦‍♂️💰','Kaasu enna marathula kaaikudha? 🌳💵🍃😡','Periya Bill Gates nu nenapo? 🤑🎩💎🙄','Periya vaari vallal ivaru! 👑🎁💸😤','Konjam kooda control illaya? 😤🛑💳','Stipend varra varaikum pattini kedakka poriya? 🍚😵🪫','Wallet azhudhu da! 👛😭💧','ATM ah nee? 🏧🤡💸'],
+  praise:['Super da! 👏💰🌟','Semma control! 🔥🛡️💪','Kaasu marathula kaaikaadhu nu purinjiduchu 🌳😎👍','Gethu! Ippadiye maintain pannu 🏆💵✨','Smart spending boss! 🧠💯🎉','Wallet sirikkudhu! 👛😄💚']},
+ ta:{
+  capOverT:'தினசரி வரம்பை தாண்டிவிட்டாய்',capOverB:'அடுத்த stipend வரை (சுமார் {d}, {n} நாட்கள்) நாளுக்கு {cap} மட்டுமே செலவு செய்யலாம். இன்று: {today} ({top}). இன்றைக்கு போதும்.',
+  capT:'தினசரி வரம்பு: {cap}',capB:'அடுத்த stipend வரை (சுமார் {d}, {n} நாட்கள்). இன்று {today} செலவு, இன்னும் {left} மீதி.',
+  negT:'இருப்பு பூஜ்ஜியத்துக்கு கீழே',negB:'உன் கணக்குகள் மொத்தம் −{x}. ஒரு வருமானம் விடுபட்டிருக்கலாம் அல்லது ஒரு entry தவறு. மேலும் செலவு செய்யும் முன் சரி செய்.',
+  ownT:'கடன் இல்லாமல்: −{x}',ownB:'உன் {rem}-ல் {dbt} கடன் இருக்கிறது. உன் சொந்த பணம் பூஜ்ஜியத்துக்கு கீழே, அதனால் இப்போது செலவு செய்யும் ஒவ்வொரு NT$-ம் கடன் பணம்.',
+  todayT:'இன்று வழக்கத்தை விட {k} மடங்கு',todayB:'இன்று {today}, வழக்கமாக {avg}. பெரியவை: {top}. ஒவ்வொன்றும் உண்மையில் தேவையா?',
+  weekT:'இந்த வாரம்: கடந்த வாரத்தை விட +{p}%',weekB:'திங்கள் முதல் {wk}, கடந்த வாரம் இதே நாள் வரை {lw}.',weekDrv:' அதிகரிப்புக்கு முக்கிய காரணம் {c} (+{x}).',
+  weekGoodT:'கடந்த வாரத்தை விட {p}% குறைவு',weekGoodB:'திங்கள் முதல் {wk}, கடந்த வாரம் இதே நாள் வரை {lw}. இதே வேகத்தில் தொடரு.',
+  catT:'{c}: இந்த வாரம் {cw}, வழக்கமாக {u}',catB:'காரணம்: {top}. வாரத்தின் மீதி நாட்களுக்கு {c} நாளுக்கு {d}-க்குள் வை.',
+  repT:'இந்த வாரம் {n} {c} = {s}',repB:'சின்ன சின்ன செலவுகள் சேர்ந்து பெரிதாகும். இதே வேகத்தில் மாதம் சுமார் {m}.',
+  budOverT:'{c} budget-ஐ {x} தாண்டியது',budOverB:'{lim}-ல் {s}. பெரியவை: {top}. அவசியம் இல்லாமல் இந்த மாதம் இனி {c} வேண்டாம்.',
+  bud80T:'{c}: {p}% முடிந்தது, இன்னும் {n} நாட்கள்',bud80B:'{x} மீதி. இனி நாளுக்கு {d}.',
+  totalT:'மாத budget-ஐ {x} தாண்டியது',totalB:'{tb}-க்கு எதிராக {s} செலவு.',
+  paceT:'இந்த மாதம் {p} ஆகும் போல',paceB:'உன் budget {tb}. அதற்குள் இருக்க இன்றிலிருந்து நாளுக்கு அதிகபட்சம் {d}.',
+  budGoodT:'எல்லா budgets-ம் சரியாக உள்ளன',budGoodB:'{tb}-ல் {s} செலவு, இன்னும் {n} நாட்கள். ஒவ்வொரு வகையும் 80%-க்கு கீழே.',
+  noBudT:'Budgets அமைக்கவில்லை',noBudB:'வரம்பு இல்லாமல் உன்னை உன்னுடனே மட்டுமே ஒப்பிட முடியும்.',noBudSug:' இதிலிருந்து தொடங்கு: {list} (உன் தற்போதைய வேகத்தை விட 10% குறைவு).',noBudFood:' குறைந்தது Food-க்கு ஒன்று அமை.',
+  zeroT:'நேற்று ஒரு பைசா கூட செலவில்லை',zeroB:'{d} அன்று ஒரு NT$ கூட செலவு இல்லை. இப்படித்தான் பணம் சேரும்.',
+  oweT:'{p}-க்கு {x} தர வேண்டும்',since:'{d} முதல் ({n} நாட்கள்). ',canPay:'இப்போது திருப்பி கொடுத்தாலும் {x} மீதி இருக்கும்.',cantPay:'இப்போது திருப்பி கொடுத்தால் −{x} ஆகிவிடும்.',
+  owedT:'{p} உனக்கு {x} தர வேண்டும்',given:'{d} அன்று கொடுத்தது, {n} நாட்கள் ஆச்சு. ',more:'அது இப்போது உன்னிடம் உள்ள {rem}-ஐ விட அதிகம். ',askNow:'இப்போதே திருப்பி கேள்.',setDate:'{p}-உடன் திருப்பி தர ஒரு தேதி முடிவு செய்.',
+  nologT:'இன்று எதுவும் சேர்க்கவில்லை',nologB:'இன்று entries இல்லை. ஏதாவது செலவு செய்திருந்தால் இப்போதே சேர். விடுபட்ட entries எல்லா கணக்கையும் தவறாக்கும்.',
+  aWeek:'வாரத்தை பார்',aDet:'விவரம் பார்',aBud:'Budgets பார்',aSetBud:'Budgets அமை',aPeople:'நபர்கள்',aAdd:'Entry சேர்',aAcc:'கணக்குகள் பார்',aKadan:'கடன் பார்',
+  title:'பரிந்துரைகள்',hint:'உன் சொந்த entries-ஐ வைத்து இந்த phone-லேயே கணக்கிடப்பட்டது. எதுவும் வெளியே அனுப்பப்படவில்லை.',allGood:'எல்லாம் சரி. இப்போது எச்சரிக்க எதுவும் இல்லை. 👍',
+  roast:['பன்னி, ஏன்டா இவ்ளோ செலவு பண்ற? 🐷💸🔥','லூசு மாதிரி செலவு பண்ற! 🤪💸💸🙈','அறிவு இல்ல உனக்கு? 🧠❌🤦‍♂️💰','காசு என்ன மரத்துலயா காய்க்குது? 🌳💵🍃😡','பெரிய Bill Gates-னு நெனப்போ? 🤑🎩💎🙄','பெரிய வாரி வள்ளல் இவரு! 👑🎁💸😤','கொஞ்சம் கூட control இல்லையா? 😤🛑💳','Stipend வர வரைக்கும் பட்டினி கிடக்க போறியா? 🍚😵🪫','Wallet அழுது டா! 👛😭💧','நீ என்ன ATM-ஆ? 🏧🤡💸'],
+  praise:['சூப்பர் டா! 👏💰🌟','செம்ம control! 🔥🛡️💪','காசு மரத்துல காய்க்காதுன்னு புரிஞ்சிடுச்சு 🌳😎👍','கெத்து! இப்படியே maintain பண்ணு 🏆💵✨','Smart spending boss! 🧠💯🎉','Wallet சிரிக்குது! 👛😄💚']},
+ zh:{
+  capOverT:'超過每日上限',capOverB:'要撐到下次獎學金（約 {d}，還有 {n} 天），每天只能花 {cap}。今天：{today}（{top}）。今天到此為止。',
+  capT:'每日上限：{cap}',capB:'到下次獎學金（約 {d}，還有 {n} 天）。今天已花 {today}，今天還剩 {left}。',
+  negT:'餘額低於零',negB:'所有帳戶合計 −{x}。可能漏記收入或有記錯的項目。先修正再花錢。',
+  ownT:'不算借來的錢：−{x}',ownB:'你的 {rem} 裡有 {dbt} 是借來的。自己的錢已經是負的，現在花的每一塊都是借來的。',
+  todayT:'今天是平常的 {k} 倍',todayB:'今天 {today}，平常 {avg}。最大筆：{top}。每一筆真的都需要嗎？',
+  weekT:'本週比上週多 {p}%',weekB:'週一到現在 {wk}，上週同期 {lw}。',weekDrv:'主要是 {c} 增加（+{x}）。',
+  weekGoodT:'比上週少 {p}%',weekGoodB:'週一到現在 {wk}，上週同期 {lw}。保持這個速度。',
+  catT:'{c} 本週 {cw}，平常 {u}',catB:'來源：{top}。本週剩下的日子，{c} 每天控制在 {d} 以內。',
+  repT:'本週 {n} 次 {c} = {s}',repB:'小錢累積起來很可觀。照這速度一個月約 {m}。',
+  budOverT:'{c} 超出預算 {x}',budOverB:'{lim} 已花 {s}。最大筆：{top}。本月除非必要，不要再花 {c}。',
+  bud80T:'{c}：已用 {p}%，還有 {n} 天',bud80B:'剩 {x}。之後每天 {d}。',
+  totalT:'本月預算超支 {x}',totalB:'已花 {s}，預算 {tb}。',
+  paceT:'本月預計會花 {p}',paceB:'預算是 {tb}。要守住，從今天起每天最多 {d}。',
+  budGoodT:'所有預算都在掌控中',budGoodB:'{tb} 已花 {s}，還有 {n} 天。每個類別都低於 80%。',
+  noBudT:'還沒設定預算',noBudB:'沒有上限，我只能拿你跟過去的自己比。',noBudSug:'建議從這裡開始：{list}（比目前速度少 10%）。',noBudFood:'至少先設定 Food。',
+  zeroT:'昨天零支出',zeroB:'{d} 一塊錢都沒花。錢就是這樣存下來的。',
+  oweT:'你欠 {p} {x}',since:'從 {d} 起（{n} 天）。',canPay:'現在還清後還剩 {x}。',cantPay:'現在還清會變成 −{x}。',
+  owedT:'{p} 欠你 {x}',given:'{d} 借出，已經 {n} 天。',more:'比你現在手上的 {rem} 還多。',askNow:'現在就要回來。',setDate:'跟 {p} 約好還錢的日期。',
+  nologT:'今天還沒記帳',nologB:'今天沒有任何紀錄。有花錢就現在記下來，漏記會讓所有數字都不準。',
+  aWeek:'看本週',aDet:'看明細',aBud:'看預算',aSetBud:'設定預算',aPeople:'借貸',aAdd:'記一筆',aAcc:'看帳戶',aKadan:'看借款',
+  title:'建議',hint:'在這支手機上用你自己的紀錄計算，不會傳到任何地方。',allGood:'一切正常，目前沒有需要提醒的。👍',
+  roast:['豬喔，怎麼花這麼多？🐷💸🔥','像傻瓜一樣亂花！🤪💸💸🙈','你有沒有腦袋？🧠❌🤦‍♂️💰','錢是樹上長出來的嗎？🌳💵🍃😡','以為自己是比爾蓋茲？🤑🎩💎🙄','好大方的大善人喔！👑🎁💸😤','一點節制都沒有？😤🛑💳','要餓到下次發錢嗎？🍚😵🪫','錢包在哭了！👛😭💧','你是提款機嗎？🏧🤡💸'],
+  praise:['太棒了！👏💰🌟','超會控制！🔥🛡️💪','終於知道錢不是樹上長的 🌳😎👍','厲害！繼續保持 🏆💵✨','聰明消費！🧠💯🎉','錢包在笑了！👛😄💚']}};
+function sl(k,v){var L=SL[lang()]||SL.en,s=L[k]!=null?L[k]:SL.en[k];if(typeof s!=='string')return s;return s.replace(/\{(\w+)\}/g,function(_,n){return v&&v[n]!=null?v[n]:''})}
 function buildSug(){var out=[],now=new Date(),td=dstr(now),m=ym(now),dom=now.getDate(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),left=dim-dom+1;
- function add(k,lvl,e,t,b,act,al){out.push({k:k,lvl:lvl,e:e,t:t,b:b,act:act||'',al:al||''})}
+ function add(k,lvl,e,t,b,act,al){out.push({k:k,lvl:lvl,e:e,t:t,b:b,act:act||'',al:al?sl(al):''})}
  var exp=D.tx.filter(function(t){return t.type==='expense'});
  function inR(t,a,b,cat){return t.date>=a&&t.date<=b&&(!cat||t.category===cat)}
  function sumR(a,b,cat){return exp.reduce(function(x,t){return inR(t,a,b,cat)?x+Number(t.ntd||0):x},0)}
@@ -800,59 +876,68 @@ function buildSug(){var out=[],now=new Date(),td=dstr(now),m=ym(now),dom=now.get
   .map(function(t){return(t.note||t.person||t.category)+' '+nt(Number(t.ntd))}).join(', ')}
  function back(n){var d=new Date(now);d.setDate(d.getDate()-n);return dstr(d)}
  function ago(ds){return Math.max(0,Math.round((new Date(td)-new Date(String(ds).slice(0,10)))/864e5))}
- function fmtD(ds){return new Date(ds+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
+ function fmtD(ds){var lc={en:'en-GB',ta:'ta-IN',zh:'zh-TW'}[lang()]||'en-GB';return new Date(String(ds).slice(0,10)+'T00:00:00').toLocaleDateString(lc,{day:'numeric',month:'short'})}
  var first=exp.reduce(function(x,t){return t.date&&t.date<x?t.date:x},td),hd=Math.min(30,ago(first));
  var today=sumR(td,td),avg=hd>=7?sumR(back(hd),back(1))/hd:0;
  var bal=balances(),rem=0;D.accounts.forEach(function(a){if(a.currency!=='INR')rem+=bal[a.name]||0});
  // 1. daily limit until the next stipend (biggest income of the last 45 days, one month later)
- var inc=D.tx.filter(function(t){return t.type==='income'&&t.date>=back(45)}).sort(function(a,b){return Number(b.ntd)-Number(a.ntd)})[0],nx=null,cap=null;
- if(inc&&Number(inc.ntd)>=1000){var d=new Date(String(inc.date).slice(0,10)+'T00:00:00');d.setMonth(d.getMonth()+1);if(d<=now)d.setMonth(d.getMonth()+1);nx=dstr(d);
-  var days=Math.max(1,ago(td)-0+Math.round((d-new Date(td+'T00:00:00'))/864e5)),pool=rem+today;cap=pool/days;
-  if(rem<0)add('neg:'+td,'bad','🔴','You are below zero','Your accounts add up to −'+nt(-rem)+'. Either an income is missing or an entry is wrong. Fix it before spending anything more.','home','Check accounts');
-  else if(today>cap)add('cap:'+td,'bad','🛑','Over your daily limit','To last until your next stipend (around '+fmtD(nx)+', '+days+' days), you can spend '+nt(cap)+' a day. Today: '+nt(today)+' ('+top(td,td)+'). Stop for today.');
-  else add('cap:'+td,today>cap*0.7?'warn':'good',today>cap*0.7?'⚠️':'✅','Daily limit: '+nt(cap),'Until your next stipend (around '+fmtD(nx)+', '+days+' days). Today used '+nt(today)+', '+nt(cap-today)+' left today.')}
- var dbt=debtTotal();if(dbt>0.5&&rem-dbt<0)add('own:'+Math.round(rem-dbt),'bad','🧾','Without borrowed money: −'+nt(dbt-rem),'Your '+nt(rem)+' includes '+nt(dbt)+' kadan. Your own money is below zero, so every NT$ you spend now is borrowed.','people','See kadan');
+ var inc=D.tx.filter(function(t){return t.type==='income'&&t.date>=back(45)}).sort(function(a,b){return Number(b.ntd)-Number(a.ntd)})[0];
+ if(inc&&Number(inc.ntd)>=1000){var d=new Date(String(inc.date).slice(0,10)+'T00:00:00');d.setMonth(d.getMonth()+1);if(d<=now)d.setMonth(d.getMonth()+1);
+  var days=Math.max(1,Math.round((d-new Date(td+'T00:00:00'))/864e5)),cap=(rem+today)/days,V={d:fmtD(dstr(d)),n:days,cap:nt(cap),today:nt(today),top:top(td,td),left:nt(cap-today)};
+  if(rem<0)add('neg:'+td,'bad','🔴',sl('negT'),sl('negB',{x:nt(-rem)}),'home','aAcc');
+  else if(today>cap)add('cap:'+td,'bad','🛑',sl('capOverT'),sl('capOverB',V));
+  else if(now.getHours()>=18&&today<=cap*0.7)add('capgood:'+td,'good','✅',sl('capT',V),sl('capB',V));
+  else add('cap:'+td,today>cap*0.7?'warn':'info',today>cap*0.7?'⚠️':'💡',sl('capT',V),sl('capB',V))}
+ var dbt=debtTotal();if(dbt>0.5&&rem-dbt<0)add('own:'+Math.round(rem-dbt),'bad','🧾',sl('ownT',{x:nt(dbt-rem)}),sl('ownB',{rem:nt(rem),dbt:nt(dbt)}),'people','aKadan');
  // 2. today vs usual day
- if(avg>0&&today>Math.max(100,2*avg))add('today:'+td,'bad','📛','Today is '+(today/avg).toFixed(1)+'× your usual day',
-  'Today '+nt(today)+' vs usual '+nt(avg)+'. Biggest: '+top(td,td)+'. Was each one really needed?');
- // 3. week vs last week, same days, and which category drove it
+ if(avg>0&&today>Math.max(100,2*avg))add('today:'+td,'bad','📛',sl('todayT',{k:(today/avg).toFixed(1)}),sl('todayB',{today:nt(today),avg:nt(avg),top:top(td,td)}));
+ // 3. zero-spend yesterday
+ var yd=back(1);if(hd>=3&&sumR(yd,yd)===0)add('zero:'+yd,'good','🌱',sl('zeroT'),sl('zeroB',{d:fmtD(yd)}));
+ // 4. week vs last week, same days, and which category drove it
  var wd=(now.getDay()+6)%7,ws=back(wd),lws=back(wd+7),lwe=back(7),wk=sumR(ws,td),lw=sumR(lws,lwe);
  if(lw>0&&wk>lw*1.3&&wk-lw>200){var dc=null,dv=0;Object.keys(exp.reduce(function(o,t){o[t.category]=1;return o},{})).forEach(function(c){var x=sumR(ws,td,c)-sumR(lws,lwe,c);if(x>dv){dv=x;dc=c}});
-  add('week:'+ws,'warn','📈','This week: +'+Math.round((wk/lw-1)*100)+'% vs last week','Since Monday '+nt(wk)+' vs '+nt(lw)+' last week by this day.'+(dc?' Most of the jump is '+dc+' (+'+nt(dv)+').':''),'stats','See the week')}
- else if(lw>200&&wk<lw*0.8&&wd>=2)add('weekgood:'+ws,'good','📉','Down '+Math.round((1-wk/lw)*100)+'% vs last week','Since Monday '+nt(wk)+' vs '+nt(lw)+' last week by this day. Hold this pace.');
- // 4. category above its own usual week, with the entries behind it
+  add('week:'+ws,'warn','📈',sl('weekT',{p:Math.round((wk/lw-1)*100)}),sl('weekB',{wk:nt(wk),lw:nt(lw)})+(dc?sl('weekDrv',{c:dc,x:nt(dv)}):''),'stats','aWeek')}
+ else if(lw>200&&wk<lw*0.8&&wd>=2)add('weekgood:'+ws,'good','📉',sl('weekGoodT',{p:Math.round((1-wk/lw)*100)}),sl('weekGoodB',{wk:nt(wk),lw:nt(lw)}));
+ // 5. category above its own usual week, with the entries behind it
  var cats={};exp.forEach(function(t){if(t.date>=ws)cats[t.category]=1});
  Object.keys(cats).forEach(function(c){var nw=Math.min(4,Math.floor((hd-wd)/7));if(nw<2)return;var cw=sumR(ws,td,c),usual=sumR(back(wd+7*nw),back(wd+1),c)/nw*((wd+1)/7);
-  if(usual>0&&cw>usual*1.5&&cw-usual>200)add('cat:'+c+':'+ws,'warn',ICON[c]||'🧾',c+' '+nt(cw)+' this week, usual '+nt(usual),'Behind it: '+top(ws,td,c,3)+'. Cut '+c+' to '+nt(usual/(wd+1))+' a day for the rest of the week.','stats','See details')});
- // 5. small repeat spending (snacks, drinks) that adds up
+  if(usual>0&&cw>usual*1.5&&cw-usual>200)add('cat:'+c+':'+ws,'warn',ICON[c]||'🧾',sl('catT',{c:c,cw:nt(cw),u:nt(usual)}),sl('catB',{top:top(ws,td,c,3),c:c,d:nt(usual/(wd+1))}),'stats','aDet')});
+ // 6. small repeat spending that adds up
  ['Snacks','Fun','Shopping'].forEach(function(c){var it=exp.filter(function(t){return inR(t,ws,td,c)});var s=it.reduce(function(a,t){return a+Number(t.ntd||0)},0);
-  if(it.length>=4)add('rep:'+c+':'+ws+':'+it.length,'warn','🍫',it.length+' '+c+' buys this week = '+nt(s),'Small buys add up. That is about '+nt(s/(wd+1)*30)+' a month at this rate.')});
- // 6. budgets
- var mt=exp.filter(function(t){return String(t.date).slice(0,7)===m}),spent=mt.reduce(function(a,t){return a+Number(t.ntd||0)},0),tb=0;
- D.budgets.forEach(function(b){var lim=Number(b.monthly)||0;if(!lim)return;tb+=lim;var s=sumR(m+'-01',m+'-31',b.category);
-  if(s>lim)add('bud:'+b.category+':'+m+':over','bad',ICON[b.category]||'💸',b.category+' over budget by '+nt(s-lim),nt(s)+' of '+nt(lim)+'. Biggest: '+top(m+'-01',m+'-31',b.category,2)+'. No more '+b.category+' this month unless it is essential.','budgets','Check budgets');
-  else if(s>=lim*0.8)add('bud:'+b.category+':'+m+':80','warn',ICON[b.category]||'💸',b.category+': '+Math.round(s/lim*100)+'% used, '+left+' days to go',nt(lim-s)+' left. That is '+nt((lim-s)/left)+' a day from now on.','budgets','Check budgets')});
- if(tb>0&&dom>=5){var proj=spent/dom*dim;if(spent>tb)add('total:'+m,'bad','🚨','Monthly budget crossed by '+nt(spent-tb),nt(spent)+' spent against '+nt(tb)+'.','budgets','Check budgets');
-  else if(proj>tb*1.05)add('pace:'+m+':'+Math.floor(dom/5),'warn','🧮','Heading for '+nt(proj)+' this month','Your budget is '+nt(tb)+'. To stay inside it, spend at most '+nt((tb-spent)/left)+' a day from today.')}
+  if(it.length>=4)add('rep:'+c+':'+ws+':'+it.length,'warn','🍫',sl('repT',{n:it.length,c:c,s:nt(s)}),sl('repB',{m:nt(s/(wd+1)*30)}))});
+ // 7. budgets
+ var mt=exp.filter(function(t){return String(t.date).slice(0,7)===m}),spent=mt.reduce(function(a,t){return a+Number(t.ntd||0)},0),tb=0,allOk=true;
+ D.budgets.forEach(function(b){var lim=Number(b.monthly)||0;if(!lim)return;tb+=lim;var s=sumR(m+'-01',m+'-31',b.category);if(s>=lim*0.8)allOk=false;
+  if(s>lim)add('bud:'+b.category+':'+m+':over','bad',ICON[b.category]||'💸',sl('budOverT',{c:b.category,x:nt(s-lim)}),sl('budOverB',{s:nt(s),lim:nt(lim),top:top(m+'-01',m+'-31',b.category,2),c:b.category}),'budgets','aBud');
+  else if(s>=lim*0.8)add('bud:'+b.category+':'+m+':80','warn',ICON[b.category]||'💸',sl('bud80T',{c:b.category,p:Math.round(s/lim*100),n:left}),sl('bud80B',{x:nt(lim-s),d:nt((lim-s)/left)}),'budgets','aBud')});
+ if(tb>0&&dom>=5){var proj=spent/dom*dim;if(spent>tb)add('total:'+m,'bad','🚨',sl('totalT',{x:nt(spent-tb)}),sl('totalB',{s:nt(spent),tb:nt(tb)}),'budgets','aBud');
+  else if(proj>tb*1.05)add('pace:'+m+':'+Math.floor(dom/5),'warn','🧮',sl('paceT',{p:nt(proj)}),sl('paceB',{tb:nt(tb),d:nt((tb-spent)/left)}));
+  else if(allOk&&dom>=10)add('budgood:'+m+':'+Math.floor(dom/5),'good','🏆',sl('budGoodT'),sl('budGoodB',{s:nt(spent),tb:nt(tb),n:left}))}
  if(!tb){var sug=[];if(hd>=7){var mo={};exp.forEach(function(t){if(t.date>=back(hd))mo[t.category]=(mo[t.category]||0)+Number(t.ntd||0)});
    sug=Object.keys(mo).sort(function(a,b){return mo[b]-mo[a]}).slice(0,3).map(function(c){return c+' '+nt(Math.ceil(mo[c]/hd*30*0.9/100)*100)})}
-  add('nobud','warn','🎯','No budgets set','Without limits I can only compare you with yourself.'+(sug.length?' Start with: '+sug.join(', ')+' (10% under your current pace).':' Set one for Food at least.'),'budgets','Set budgets')}
- // 7. loans: who, how much, how long
+  add('nobud','warn','🎯',sl('noBudT'),sl('noBudB')+(sug.length?sl('noBudSug',{list:sug.join(', ')}):sl('noBudFood')),'budgets','aSetBud')}
+ // 8. loans: who, how much, how long
  var ps=people();
  ps.filter(function(p){return p.bal<-0.5}).forEach(function(p){var it=D.tx.filter(function(t){return pkey(t.person)===pkey(p.name)&&t.type==='borrow'}).sort(function(a,b){return a.date>b.date?1:-1})[0];
-  add('owe:'+pkey(p.name)+':'+Math.round(p.bal),'info','🤝','You owe '+p.name+' '+nt(-p.bal),(it?'Since '+fmtD(String(it.date).slice(0,10))+' ('+ago(it.date)+' days). ':'')+(rem+p.bal>=0?'You can repay it now and still have '+nt(rem+p.bal)+'.':'Repaying it now would put you at −'+nt(-(rem+p.bal))+'.'),'people','Open People')});
+  add('owe:'+pkey(p.name)+':'+Math.round(p.bal),'info','🤝',sl('oweT',{p:p.name,x:nt(-p.bal)}),(it?sl('since',{d:fmtD(it.date),n:ago(it.date)}):'')+(rem+p.bal>=0?sl('canPay',{x:nt(rem+p.bal)}):sl('cantPay',{x:nt(-(rem+p.bal))})),'people','aPeople')});
  ps.filter(function(p){return p.bal>0.5}).forEach(function(p){var it=D.tx.filter(function(t){return pkey(t.person)===pkey(p.name)&&t.type==='lend'}).sort(function(a,b){return a.date>b.date?-1:1})[0],dd=it?ago(it.date):0;
-  add('owed:'+pkey(p.name)+':'+Math.round(p.bal),dd>=30?'warn':'info','💰',p.name+' owes you '+nt(p.bal),(it?'Given '+fmtD(String(it.date).slice(0,10))+', '+dd+' days ago. ':'')+(rem>0&&p.bal>rem?'That is more than the '+nt(rem)+' you have now. ':'')+(dd>=30?'Ask for it back now.':'Set a date with '+p.name+' to return it.'),'people','Open People')});
- // 8. nothing logged today, evening
- if(now.getHours()>=20&&!D.tx.some(function(t){return t.date===td}))add('nolog:'+td,'warn','📝','Nothing added today','No entries today. If you spent anything, add it now. Missing entries make every number here wrong.','add','Add entry');
+  add('owed:'+pkey(p.name)+':'+Math.round(p.bal),dd>=30?'warn':'info','💰',sl('owedT',{p:p.name,x:nt(p.bal)}),(it?sl('given',{d:fmtD(it.date),n:dd}):'')+(rem>0&&p.bal>rem?sl('more',{rem:nt(rem)}):'')+(dd>=30?sl('askNow'):sl('setDate',{p:p.name})),'people','aPeople')});
+ // 9. nothing logged today, evening
+ if(now.getHours()>=20&&!D.tx.some(function(t){return t.date===td}))add('nolog:'+td,'warn','📝',sl('nologT'),sl('nologB'),'add','aAdd');
  var rank={bad:0,warn:1,good:2,info:3};out.sort(function(a,b){return rank[a.lvl]-rank[b.lvl]});return out}
+/* user asked (2026-12-14): scold only when a limit is crossed, praise when doing well; texts follow the app language */
+function roastable(x){return x.lvl==='bad'&&/^(cap|today|total):|^bud:.*:over$/.test(x.k)}
+function pick(arr,k){var h=0;String(k).split('').forEach(function(c){h=(h*31+c.charCodeAt(0))>>>0});return arr[h%arr.length]}
+function roast(k){return pick(sl('roast'),k)}
+function praise(k){return pick(sl('praise'),k)}
 function sugAct(a){if(a==='budgets')goBudgets();else if(a==='add')openAdd();else{var b=document.querySelector('nav button[data-p="'+a+'"]');if(b)b.click()}}
 function renderSug(markSeen){var list=buildSug(),seen=sugSeen(),n=0;
  list.forEach(function(x){x.isNew=(x.lvl==='bad'||x.lvl==='warn')&&!seen[x.k];if(x.isNew)n++});
  var bd=$('sugBadge');if(bd){bd.textContent=n>9?'9+':n;bd.style.display=n?'':'none'}
  var el=$('sugList');if(el&&$('p-sug').classList.contains('on')){
-  el.innerHTML=list.length?list.map(function(x){return'<div class="glass card sg '+x.lvl+(x.isNew?' new':'')+'"><div class="e">'+x.e+'</div><div class="tx"><b>'+esc(x.t)+'</b><p>'+esc(x.b)+'</p>'+(x.act?'<a onclick="sugAct(\''+x.act+'\')">'+esc(x.al)+' ›</a>':'')+'</div></div>'}).join('')
-   :'<div class="glass card empty">All good. Nothing to warn you about right now. 👍</div>';
+  var hs=document.querySelector('#p-sug .sec'),hh=document.querySelector('#p-sug .hint');if(hs)hs.textContent=sl('title');if(hh)hh.textContent=sl('hint');
+  el.innerHTML=list.length?list.map(function(x){return'<div class="glass card sg '+x.lvl+(x.isNew?' new':'')+'"><div class="e">'+x.e+'</div><div class="tx"><b>'+esc(x.t)+'</b><p>'+esc(x.b)+'</p>'+(roastable(x)?'<p class="roast">'+esc(roast(x.k))+'</p>':'')+(x.lvl==='good'?'<p class="praise">'+esc(praise(x.k))+'</p>':'')+(x.act?'<a onclick="sugAct(\''+x.act+'\')">'+esc(x.al)+' ›</a>':'')+'</div></div>'}).join('')
+   :'<div class="glass card empty">'+esc(sl('allGood'))+'</div>';
   if(markSeen){var keep={};list.forEach(function(x){keep[x.k]=1});try{localStorage.setItem(SUG_LS,JSON.stringify(keep))}catch(e){}if(bd)bd.style.display='none'}}}
 function renderMore(){segSet('langSeg',lang());$('myName').value=D.settings.name||'';segSet('curSeg',dispCur());$('dispRate').value=D.settings.displayRate||'';
  var bl=balances();$('mAccounts').innerHTML=D.accounts.map(function(a,i){return'<div class="row" style="margin:6px 0"><input value="'+esc(a.name)+'" onchange="renameAcc('+i+',this.value)"><input type="number" value="'+a.opening+'" title="Opening balance" onchange="D.accounts['+i+'].opening=this.value" style="flex:.6"><select onchange="D.accounts['+i+'].currency=this.value" style="flex:.5"><option'+(a.currency!=='INR'?' selected':'')+'>NTD</option><option'+(a.currency==='INR'?' selected':'')+'>INR</option></select></div><div class="accNow">Now: '+(a.currency==='INR'?'₹':'NT$')+Math.round(bl[a.name]||0).toLocaleString()+'</div>'}).join('')+

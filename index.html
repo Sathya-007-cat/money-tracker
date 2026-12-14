@@ -654,7 +654,7 @@ function balances(){var bal={},ps={};D.accounts.forEach(function(a){bal[a.name]=
  D.tx.forEach(function(t){var v=inAcc(t);if(bal[t.account]===undefined)bal[t.account]=0;
   if(t.type==='expense')bal[t.account]-=v;else if(t.type==='income'||t.type==='adjust')bal[t.account]+=v;
   else if(LOANT.indexOf(t.type)>=0){var k=pkey(t.person),s=ps[k]||0,n=Number(t.ntd)||0;
-   if(t.type==='lend'){bal[t.account]-=v;s+=n}else if(t.type==='borrow')s-=n;else if(t.type==='repay'){if(s>0){bal[t.account]+=v;s-=n}else s+=n}ps[k]=s}});return bal}
+   if(t.type==='lend'){s+=n}else if(t.type==='borrow')s-=n;else if(t.type==='repay'){if(s>0){bal[t.account]+=v;s-=n}else s+=n}ps[k]=s}});return bal}
 function personBal(name,beforeRow){var s=0;D.tx.forEach(function(t){if(pkey(t.person)!==pkey(name))return;if(beforeRow&&t._row===beforeRow)return;var v=Number(t.ntd)||0;
  if(t.type==='lend')s+=v;else if(t.type==='borrow')s-=v;else if(t.type==='repay')s+=(s>0?-v:v)});return s}
 function people(){var map={};D.tx.forEach(function(t){if(!t.person)return;var k=pkey(t.person);if(!map[k])map[k]={name:String(t.person).trim(),bal:0,items:[]};

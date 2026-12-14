@@ -655,6 +655,11 @@ $('fAccs').addEventListener('click',function(e){var b=e.target.closest('button[d
  function calm(){b.classList.toggle('calm',document.hidden)}
  document.addEventListener('visibilitychange',calm);calm();
  var hc=$('heroCard');if(hc&&'IntersectionObserver' in window)new IntersectionObserver(function(es){es.forEach(function(e){hc.classList.toggle('off',!e.isIntersecting)})}).observe(hc)})();
+/* battery: size each spinning layer to just cover its box diagonal (conic look is identical; ~3x smaller GPU texture) */
+(function(){function fit(box){var r=box.querySelector('.neon-ring');if(!r)return;if(!box.offsetWidth)return;var d=Math.ceil(Math.hypot(box.offsetWidth,box.offsetHeight))+4;
+ if(r._d===d)return;r._d=d;r.style.width=r.style.height=d+'px';r.style.margin=(-d/2)+'px 0 0 '+(-d/2)+'px'}
+ var boxes=[$('heroCard'),document.querySelector('.fab')].filter(Boolean);boxes.forEach(fit);
+ if(window.ResizeObserver){var ro=new ResizeObserver(function(es){es.forEach(function(e){fit(e.target)})});boxes.forEach(function(b){ro.observe(b)})}})();
 /* ---------------- wiring ---------------- */
 document.querySelectorAll('nav button[data-p]').forEach(function(b){b.onclick=function(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
  showPage(b.dataset.p)}});

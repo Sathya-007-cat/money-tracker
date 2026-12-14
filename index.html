@@ -487,8 +487,8 @@ function setType(t){form.type=t;document.querySelectorAll('#typeSeg button').for
  renderChips()}
 function toggleRate(){$('rateBox').style.display=$('fCur').value==='INR'?'block':'none'}
 function renderChips(){var cats=form.type==='income'?D.incomeCategories:(form.type==='expense'?D.categories:[]);
- $('fCats').innerHTML=cats.map(function(c){return'<button class="chip'+(c===form.category?' on':'')+'" onclick="form.category=\''+c+'\';renderChips()">'+(ICON[c]||'')+' '+c+'</button>'}).join('')||'<span class="mini">—</span>';
- $('fAccs').innerHTML=D.accounts.map(function(a){return'<button class="chip'+(a.name===form.account?' on':'')+'" onclick="form.account=\''+esc(a.name)+'\';renderChips()">'+esc(a.name)+'</button>'}).join('');
+ $('fCats').innerHTML=cats.map(function(c){return'<button class="chip'+(c===form.category?' on':'')+'" data-cat="'+esc(c)+'">'+(ICON[c]||'')+' '+c+'</button>'}).join('')||'<span class="mini">—</span>';
+ $('fAccs').innerHTML=D.accounts.map(function(a){return'<button class="chip'+(a.name===form.account?' on':'')+'" data-acc="'+esc(a.name)+'">'+esc(a.name)+'</button>'}).join('');
  $('peopleList').innerHTML=people().map(function(p){return'<option value="'+esc(p.name)+'">'}).join('')}
 function saveForm(){var amt=parseFloat($('fAmount').value);if(!amt){toast('Amount?');return}
  var cur=$('fCur').value,rate=parseFloat($('fRate').value);
@@ -629,6 +629,9 @@ function showPage(id){var pg=$('p-'+id);if(!pg)return;document.querySelectorAll(
  document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#heroCard'))move(e)},{passive:true});
  document.addEventListener('pointermove',function(e){if(e.target.closest&&e.target.closest('#heroCard'))move(e);else if(tx||ty)reset()},{passive:true});
  ['pointerup','pointercancel','pointerleave','scroll'].forEach(function(n){window.addEventListener(n,reset,{passive:true})})})();
+/* chip pickers: delegated (inline handlers saw button.form=null instead of window.form) */
+$('fCats').addEventListener('click',function(e){var b=e.target.closest('button[data-cat]');if(!b)return;form.category=b.dataset.cat;renderChips()});
+$('fAccs').addEventListener('click',function(e){var b=e.target.closest('button[data-acc]');if(!b)return;form.account=b.dataset.acc;renderChips()});
 /* ---------------- wiring ---------------- */
 document.querySelectorAll('nav button[data-p]').forEach(function(b){b.onclick=function(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});b.classList.add('on');
  showPage(b.dataset.p)}});

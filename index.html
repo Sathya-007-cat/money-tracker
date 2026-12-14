@@ -222,6 +222,18 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
 .setup .glass{width:100%;max-width:420px;padding:26px;border-radius:24px;box-shadow:var(--lift)}
 .brand{width:48px;height:48px;border-radius:15px;background:var(--grad);box-shadow:0 10px 20px -8px rgba(91,75,245,.7);color:#fff;display:grid;place-items:center;font-weight:700;font-size:20px;margin-bottom:14px}
 @media (max-width:600px){.app{padding:12px 12px 112px}input,select,textarea{font-size:16px}.item{padding:13px 4px}}
+.badge{position:absolute;top:2px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--bad);color:#fff;font:700 11px/17px system-ui,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--bg1)}
+.sg{display:flex;gap:12px;padding:14px 14px 14px 12px;margin:10px 0;align-items:flex-start}
+.sg .e{font-size:22px;line-height:1.1}
+.sg .tx{flex:1;min-width:0}
+.sg .tx b{display:block;font-size:15px;margin-bottom:3px}
+.sg .tx p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.45}
+.sg .tx a{display:inline-block;margin-top:7px;font-size:13px;font-weight:650;color:var(--accent);cursor:pointer;text-decoration:none}
+.sg.bad{border-left:4px solid var(--bad)}.sg.warn{border-left:4px solid var(--gold)}.sg.good{border-left:4px solid var(--good)}.sg.info{border-left:4px solid var(--accent)}
+.sg.new .tx b:after{content:'NEW';margin-left:8px;font-size:10px;padding:1px 6px;border-radius:6px;background:var(--bad);color:#fff;vertical-align:2px}
+.setRow{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;color:inherit;font:inherit;font-size:15px;text-align:left;padding:4px 2px;cursor:pointer}
+.setRow .mini{display:block;margin-top:3px;font-weight:400}
+.accNow{font-size:12px;color:var(--muted);margin:-2px 0 8px 4px}
 </style>
 </head>
 <body>
@@ -231,7 +243,7 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
     <div><h1 id="hello">Money</h1><div class="sync" id="sync"><i></i><span>Synced</span></div></div>
     <div style="display:flex;gap:8px">
       <button class="iconbtn" onclick="toggleTheme()" id="themeBtn" aria-label="Theme"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
-      <button class="iconbtn" onclick="openMore()" aria-label="Accounts, budgets and stocks"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
+      <button class="iconbtn" onclick="openSug()" aria-label="Suggestions" style="position:relative"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b class="badge" id="sugBadge" style="display:none"></b></button>
       <button class="iconbtn" onclick="openSet()" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </header>
@@ -290,7 +302,11 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
   <!-- SETTINGS -->
   <section class="page" id="p-set">
     <div class="sec" data-i="settings">Settings</div>
-    <div class="sec" style="margin-top:6px">Profile &amp; display</div>
+    <div class="sec" style="margin-top:6px">Money setup</div>
+    <div class="glass card">
+      <button class="setRow" onclick="openMore()"><span>Accounts, budgets &amp; stocks<span class="mini">Starting balances, monthly limits, your shares</span></span><span>›</span></button>
+    </div>
+    <div class="sec">Profile &amp; display</div>
     <div class="glass card">
       <label data-i="lang">Language</label>
       <div class="seg" id="langSeg"><button data-v="en">English</button><button data-v="ta">தமிழ்</button><button data-v="zh">中文</button></div>
@@ -337,7 +353,14 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
   </section>
 
   <!-- MORE -->
+  <section class="page" id="p-sug">
+    <div class="sec">Suggestions</div>
+    <div id="sugList"></div>
+    <div class="hint" style="margin-top:6px">Worked out on this phone from your own entries. Nothing is sent anywhere.</div>
+  </section>
+
   <section class="page" id="p-more">
+    <button class="btn ghost" onclick="openSet()" style="margin:4px 0 2px">‹ Settings</button>
     <div class="sec" data-i="accounts">Accounts</div>
     <div class="glass card" id="mAccounts"></div>
     <div class="sec" data-i="budgets">Monthly budgets (NTD)</div>
@@ -494,6 +517,7 @@ function forgetKey(){ask({title:'Disconnect this device?',body:'The app key is r
  localStorage.removeItem(KEY_LS);localStorage.removeItem(LS);location.reload()})}
 function openSet(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});$('p-set').classList.add('on');window.scrollTo(0,0);uiPage('set')}
 function goBudgets(){openMore();setTimeout(function(){var b=$('mBudgets');if(b)b.scrollIntoView({behavior:'smooth',block:'start'})},120)}
+function openSug(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});$('p-sug').classList.add('on');window.scrollTo(0,0);uiPage('sug');renderSug(true)}
 function openMore(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});$('p-more').classList.add('on');window.scrollTo(0,0);uiPage('more')}
 function tint(name){var h=0;String(name).split('').forEach(function(c){h=(h*31+c.charCodeAt(0))>>>0});return COLORS[h%COLORS.length]}
 function mono(name){var n=String(name||'?').replace(/[^A-Za-z0-9஀-௿一-鿿 ]/g,'').trim()||'?';var w=n.split(/\s+/);
@@ -689,7 +713,7 @@ function render(){$('loading').style.display='none';applyLang();
  $('hBudgets').innerHTML=bw.length?bw.map(function(x){var p=Math.min(100,x.s/x.b*100);return'<div style="margin:8px 2px"><div style="display:flex;justify-content:space-between"><span>'+(ICON[x.c]||'')+' '+x.c+'</span><span class="mini">'+money(x.s)+' / '+money(x.b)+'</span></div><div class="bar'+(x.s>x.b?' over':'')+'"><i style="width:'+p+'%"></i></div></div>'}).join(''):'<div class="empty">Set category budgets in Settings to get alerts.</div>';
  var rec=D.tx.filter(function(t){return LOANT.indexOf(t.type)<0}).sort(function(a,b){return(b.date+b.createdAt)>(a.date+a.createdAt)?1:-1}).slice(0,6);
  $('hRecent').innerHTML=rec.length?rec.map(txRow).join(''):'<div class="empty">No entries yet. Tap + and say "lunch 120".</div>';
- renderActivity();renderStats();renderPeople();var ae=document.activeElement;if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&($('p-more').contains(ae)||$('p-set').contains(ae))))renderMore()}
+ renderActivity();renderStats();renderPeople();renderSug();var ae=document.activeElement;if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&($('p-more').contains(ae)||$('p-set').contains(ae))))renderMore()}
 function shiftMonth(n){SP.end=null;SP.sel=null;curMonth=new Date(curMonth.getFullYear(),curMonth.getMonth()+n,1);renderActivity();renderStats()}
 function renderActivity(){var m=ym(curMonth);$('aMonth').textContent=curMonth.toLocaleDateString(undefined,{year:'numeric',month:'long'});
  var q=($('aSearch').value||'').toLowerCase();
@@ -763,9 +787,76 @@ function renderPeople(){var ps=people(),owed=0,owe=0;ps.forEach(function(p){if(p
   return head+'<div style="margin:0 0 8px 14px;border-left:2px solid var(--glass2);padding-left:8px">'+items+btn+'<div class="hint">Tap an entry to edit or delete it.</div></div>'}).join('')+'</div>'+(nSet?'<div class="hint" style="text-align:center;cursor:pointer;text-decoration:underline" onclick="showSettled=!showSettled;renderPeople()">'+(showSettled?'Hide settled ('+nSet+')':'Show settled ('+nSet+')')+'</div>':'')+'<div class="hint" style="text-align:center">Tap a person to see entries, edit, delete or record a return.</div>':'<div class="glass card empty">Say "lent 500 to Ravi" or "borrowed 300 from Arun".</div>'}
 function togglePerson(i){var p=window._ps[i];openP=(openP===p.name)?null:p.name;renderPeople()}
 function quickSettle(i){var p=window._ps[i];if(!p||!p.bal)return;openAdd();setType('repay');$('fPerson').value=p.name;$('fAmount').value=Math.round(Math.abs(p.bal))}
+/* ---------------- suggestions: rule-based, computed on this device from the user's own entries ---------------- */
+var SUG_LS='mt_sug_seen';
+function sugSeen(){try{return JSON.parse(localStorage.getItem(SUG_LS))||{}}catch(e){return{}}}
+function nt(v){return 'NT$'+Math.round(v).toLocaleString()}
+function buildSug(){var out=[],now=new Date(),td=dstr(now),m=ym(now),dom=now.getDate(),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),left=dim-dom+1;
+ function add(k,lvl,e,t,b,act,al){out.push({k:k,lvl:lvl,e:e,t:t,b:b,act:act||'',al:al||''})}
+ var exp=D.tx.filter(function(t){return t.type==='expense'});
+ function inR(t,a,b,cat){return t.date>=a&&t.date<=b&&(!cat||t.category===cat)}
+ function sumR(a,b,cat){return exp.reduce(function(x,t){return inR(t,a,b,cat)?x+Number(t.ntd||0):x},0)}
+ function top(a,b,cat,n){return exp.filter(function(t){return inR(t,a,b,cat)}).sort(function(x,y){return Number(y.ntd)-Number(x.ntd)}).slice(0,n||2)
+  .map(function(t){return(t.note||t.person||t.category)+' '+nt(Number(t.ntd))}).join(', ')}
+ function back(n){var d=new Date(now);d.setDate(d.getDate()-n);return dstr(d)}
+ function ago(ds){return Math.max(0,Math.round((new Date(td)-new Date(String(ds).slice(0,10)))/864e5))}
+ function fmtD(ds){return new Date(ds+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
+ var first=exp.reduce(function(x,t){return t.date&&t.date<x?t.date:x},td),hd=Math.min(30,ago(first));
+ var today=sumR(td,td),avg=hd>=7?sumR(back(hd),back(1))/hd:0;
+ var bal=balances(),rem=0;D.accounts.forEach(function(a){if(a.currency!=='INR')rem+=bal[a.name]||0});
+ // 1. daily limit until the next stipend (biggest income of the last 45 days, one month later)
+ var inc=D.tx.filter(function(t){return t.type==='income'&&t.date>=back(45)}).sort(function(a,b){return Number(b.ntd)-Number(a.ntd)})[0],nx=null,cap=null;
+ if(inc&&Number(inc.ntd)>=1000){var d=new Date(String(inc.date).slice(0,10)+'T00:00:00');d.setMonth(d.getMonth()+1);if(d<=now)d.setMonth(d.getMonth()+1);nx=dstr(d);
+  var days=Math.max(1,ago(td)-0+Math.round((d-new Date(td+'T00:00:00'))/864e5)),pool=rem+today;cap=pool/days;
+  if(rem<0)add('neg:'+td,'bad','🔴','You are below zero','Your accounts add up to −'+nt(-rem)+'. Either an income is missing or an entry is wrong. Fix it before spending anything more.','home','Check accounts');
+  else if(today>cap)add('cap:'+td,'bad','🛑','Over your daily limit','To last until your next stipend (around '+fmtD(nx)+', '+days+' days), you can spend '+nt(cap)+' a day. Today: '+nt(today)+' ('+top(td,td)+'). Stop for today.');
+  else add('cap:'+td,today>cap*0.7?'warn':'good',today>cap*0.7?'⚠️':'✅','Daily limit: '+nt(cap),'Until your next stipend (around '+fmtD(nx)+', '+days+' days). Today used '+nt(today)+', '+nt(cap-today)+' left today.')}
+ var dbt=debtTotal();if(dbt>0.5&&rem-dbt<0)add('own:'+Math.round(rem-dbt),'bad','🧾','Without borrowed money: −'+nt(dbt-rem),'Your '+nt(rem)+' includes '+nt(dbt)+' kadan. Your own money is below zero, so every NT$ you spend now is borrowed.','people','See kadan');
+ // 2. today vs usual day
+ if(avg>0&&today>Math.max(100,2*avg))add('today:'+td,'bad','📛','Today is '+(today/avg).toFixed(1)+'× your usual day',
+  'Today '+nt(today)+' vs usual '+nt(avg)+'. Biggest: '+top(td,td)+'. Was each one really needed?');
+ // 3. week vs last week, same days, and which category drove it
+ var wd=(now.getDay()+6)%7,ws=back(wd),lws=back(wd+7),lwe=back(7),wk=sumR(ws,td),lw=sumR(lws,lwe);
+ if(lw>0&&wk>lw*1.3&&wk-lw>200){var dc=null,dv=0;Object.keys(exp.reduce(function(o,t){o[t.category]=1;return o},{})).forEach(function(c){var x=sumR(ws,td,c)-sumR(lws,lwe,c);if(x>dv){dv=x;dc=c}});
+  add('week:'+ws,'warn','📈','This week: +'+Math.round((wk/lw-1)*100)+'% vs last week','Since Monday '+nt(wk)+' vs '+nt(lw)+' last week by this day.'+(dc?' Most of the jump is '+dc+' (+'+nt(dv)+').':''),'stats','See the week')}
+ else if(lw>200&&wk<lw*0.8&&wd>=2)add('weekgood:'+ws,'good','📉','Down '+Math.round((1-wk/lw)*100)+'% vs last week','Since Monday '+nt(wk)+' vs '+nt(lw)+' last week by this day. Hold this pace.');
+ // 4. category above its own usual week, with the entries behind it
+ var cats={};exp.forEach(function(t){if(t.date>=ws)cats[t.category]=1});
+ Object.keys(cats).forEach(function(c){var nw=Math.min(4,Math.floor((hd-wd)/7));if(nw<2)return;var cw=sumR(ws,td,c),usual=sumR(back(wd+7*nw),back(wd+1),c)/nw*((wd+1)/7);
+  if(usual>0&&cw>usual*1.5&&cw-usual>200)add('cat:'+c+':'+ws,'warn',ICON[c]||'🧾',c+' '+nt(cw)+' this week, usual '+nt(usual),'Behind it: '+top(ws,td,c,3)+'. Cut '+c+' to '+nt(usual/(wd+1))+' a day for the rest of the week.','stats','See details')});
+ // 5. small repeat spending (snacks, drinks) that adds up
+ ['Snacks','Fun','Shopping'].forEach(function(c){var it=exp.filter(function(t){return inR(t,ws,td,c)});var s=it.reduce(function(a,t){return a+Number(t.ntd||0)},0);
+  if(it.length>=4)add('rep:'+c+':'+ws+':'+it.length,'warn','🍫',it.length+' '+c+' buys this week = '+nt(s),'Small buys add up. That is about '+nt(s/(wd+1)*30)+' a month at this rate.')});
+ // 6. budgets
+ var mt=exp.filter(function(t){return String(t.date).slice(0,7)===m}),spent=mt.reduce(function(a,t){return a+Number(t.ntd||0)},0),tb=0;
+ D.budgets.forEach(function(b){var lim=Number(b.monthly)||0;if(!lim)return;tb+=lim;var s=sumR(m+'-01',m+'-31',b.category);
+  if(s>lim)add('bud:'+b.category+':'+m+':over','bad',ICON[b.category]||'💸',b.category+' over budget by '+nt(s-lim),nt(s)+' of '+nt(lim)+'. Biggest: '+top(m+'-01',m+'-31',b.category,2)+'. No more '+b.category+' this month unless it is essential.','budgets','Check budgets');
+  else if(s>=lim*0.8)add('bud:'+b.category+':'+m+':80','warn',ICON[b.category]||'💸',b.category+': '+Math.round(s/lim*100)+'% used, '+left+' days to go',nt(lim-s)+' left. That is '+nt((lim-s)/left)+' a day from now on.','budgets','Check budgets')});
+ if(tb>0&&dom>=5){var proj=spent/dom*dim;if(spent>tb)add('total:'+m,'bad','🚨','Monthly budget crossed by '+nt(spent-tb),nt(spent)+' spent against '+nt(tb)+'.','budgets','Check budgets');
+  else if(proj>tb*1.05)add('pace:'+m+':'+Math.floor(dom/5),'warn','🧮','Heading for '+nt(proj)+' this month','Your budget is '+nt(tb)+'. To stay inside it, spend at most '+nt((tb-spent)/left)+' a day from today.')}
+ if(!tb){var sug=[];if(hd>=7){var mo={};exp.forEach(function(t){if(t.date>=back(hd))mo[t.category]=(mo[t.category]||0)+Number(t.ntd||0)});
+   sug=Object.keys(mo).sort(function(a,b){return mo[b]-mo[a]}).slice(0,3).map(function(c){return c+' '+nt(Math.ceil(mo[c]/hd*30*0.9/100)*100)})}
+  add('nobud','warn','🎯','No budgets set','Without limits I can only compare you with yourself.'+(sug.length?' Start with: '+sug.join(', ')+' (10% under your current pace).':' Set one for Food at least.'),'budgets','Set budgets')}
+ // 7. loans: who, how much, how long
+ var ps=people();
+ ps.filter(function(p){return p.bal<-0.5}).forEach(function(p){var it=D.tx.filter(function(t){return pkey(t.person)===pkey(p.name)&&t.type==='borrow'}).sort(function(a,b){return a.date>b.date?1:-1})[0];
+  add('owe:'+pkey(p.name)+':'+Math.round(p.bal),'info','🤝','You owe '+p.name+' '+nt(-p.bal),(it?'Since '+fmtD(String(it.date).slice(0,10))+' ('+ago(it.date)+' days). ':'')+(rem+p.bal>=0?'You can repay it now and still have '+nt(rem+p.bal)+'.':'Repaying it now would put you at −'+nt(-(rem+p.bal))+'.'),'people','Open People')});
+ ps.filter(function(p){return p.bal>0.5}).forEach(function(p){var it=D.tx.filter(function(t){return pkey(t.person)===pkey(p.name)&&t.type==='lend'}).sort(function(a,b){return a.date>b.date?-1:1})[0],dd=it?ago(it.date):0;
+  add('owed:'+pkey(p.name)+':'+Math.round(p.bal),dd>=30?'warn':'info','💰',p.name+' owes you '+nt(p.bal),(it?'Given '+fmtD(String(it.date).slice(0,10))+', '+dd+' days ago. ':'')+(rem>0&&p.bal>rem?'That is more than the '+nt(rem)+' you have now. ':'')+(dd>=30?'Ask for it back now.':'Set a date with '+p.name+' to return it.'),'people','Open People')});
+ // 8. nothing logged today, evening
+ if(now.getHours()>=20&&!D.tx.some(function(t){return t.date===td}))add('nolog:'+td,'warn','📝','Nothing added today','No entries today. If you spent anything, add it now. Missing entries make every number here wrong.','add','Add entry');
+ var rank={bad:0,warn:1,good:2,info:3};out.sort(function(a,b){return rank[a.lvl]-rank[b.lvl]});return out}
+function sugAct(a){if(a==='budgets')goBudgets();else if(a==='add')openAdd();else{var b=document.querySelector('nav button[data-p="'+a+'"]');if(b)b.click()}}
+function renderSug(markSeen){var list=buildSug(),seen=sugSeen(),n=0;
+ list.forEach(function(x){x.isNew=(x.lvl==='bad'||x.lvl==='warn')&&!seen[x.k];if(x.isNew)n++});
+ var bd=$('sugBadge');if(bd){bd.textContent=n>9?'9+':n;bd.style.display=n?'':'none'}
+ var el=$('sugList');if(el&&$('p-sug').classList.contains('on')){
+  el.innerHTML=list.length?list.map(function(x){return'<div class="glass card sg '+x.lvl+(x.isNew?' new':'')+'"><div class="e">'+x.e+'</div><div class="tx"><b>'+esc(x.t)+'</b><p>'+esc(x.b)+'</p>'+(x.act?'<a onclick="sugAct(\''+x.act+'\')">'+esc(x.al)+' ›</a>':'')+'</div></div>'}).join('')
+   :'<div class="glass card empty">All good. Nothing to warn you about right now. 👍</div>';
+  if(markSeen){var keep={};list.forEach(function(x){keep[x.k]=1});try{localStorage.setItem(SUG_LS,JSON.stringify(keep))}catch(e){}if(bd)bd.style.display='none'}}}
 function renderMore(){segSet('langSeg',lang());$('myName').value=D.settings.name||'';segSet('curSeg',dispCur());$('dispRate').value=D.settings.displayRate||'';
- $('mAccounts').innerHTML=D.accounts.map(function(a,i){return'<div class="row" style="margin:6px 0"><input value="'+esc(a.name)+'" onchange="renameAcc('+i+',this.value)"><input type="number" value="'+a.opening+'" title="Opening balance" onchange="D.accounts['+i+'].opening=this.value" style="flex:.6"><select onchange="D.accounts['+i+'].currency=this.value" style="flex:.5"><option'+(a.currency!=='INR'?' selected':'')+'>NTD</option><option'+(a.currency==='INR'?' selected':'')+'>INR</option></select></div>'}).join('')+
-  '<div class="hint">Name · opening balance · currency</div><div class="row"><button class="btn ghost" onclick="D.accounts.push({name:\'New\',opening:0,currency:\'NTD\'});renderMore()">＋ Add</button><button class="btn" onclick="saveL(\'accounts\')">Save</button></div>';
+ var bl=balances();$('mAccounts').innerHTML=D.accounts.map(function(a,i){return'<div class="row" style="margin:6px 0"><input value="'+esc(a.name)+'" onchange="renameAcc('+i+',this.value)"><input type="number" value="'+a.opening+'" title="Opening balance" onchange="D.accounts['+i+'].opening=this.value" style="flex:.6"><select onchange="D.accounts['+i+'].currency=this.value" style="flex:.5"><option'+(a.currency!=='INR'?' selected':'')+'>NTD</option><option'+(a.currency==='INR'?' selected':'')+'>INR</option></select></div><div class="accNow">Now: '+(a.currency==='INR'?'₹':'NT$')+Math.round(bl[a.name]||0).toLocaleString()+'</div>'}).join('')+
+  '<div class="hint">Name · starting balance · currency. The starting balance is set once; your current balance (“Now”) updates by itself from your entries.</div><div class="row"><button class="btn ghost" onclick="D.accounts.push({name:\'New\',opening:0,currency:\'NTD\'});renderMore()">＋ Add</button><button class="btn" onclick="saveL(\'accounts\')">Save</button></div>';
  $('mBudgets').innerHTML=D.categories.map(function(c){return'<div class="row" style="margin:6px 0;align-items:center"><span>'+(ICON[c]||'')+' '+c+'</span><input type="number" value="'+(budgetOf(c)||'')+'" placeholder="0" data-c="'+c+'" class="bIn" style="flex:.7"></div>'}).join('')+
   '<button class="btn" onclick="saveBudgets()">Save budgets</button>';
  $('mStocks').innerHTML=D.stocks.map(function(s,i){return'<div class="row" style="margin:6px 0"><input value="'+esc(s.symbol)+'" onchange="D.stocks['+i+'].symbol=this.value" style="flex:.6"><input type="number" value="'+s.shares+'" onchange="D.stocks['+i+'].shares=this.value" style="flex:.5"><input type="number" value="'+s.avgCost+'" onchange="D.stocks['+i+'].avgCost=this.value" style="flex:.6"><button class="iconbtn" onclick="manualPrice(\''+esc(s.symbol)+'\')" title="Set today price">✎</button></div>'}).join('')+

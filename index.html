@@ -761,7 +761,7 @@ function txRow(t){var sign=(t.type==='income'||t.type==='borrow'||(t.type==='adj
  return'<div class="item" onclick="openTx(\''+esc(t.id)+'\')">'+mono(t.category)+'<div class="t"><div>'+esc(t.note||t.category)+'</div><div class="mini">'+esc(t.category)+' · '+esc(t.account)+(t.person?' · '+esc(t.person):'')+' · '+esc(t.date)+'</div></div><div class="amt '+cls+'">'+sign+amtTxt+'</div></div>'}
 function render(){$('loading').style.display='none';applyLang();
  var dk=D.settings.theme==='dark';document.body.classList.toggle('dark',dk);$('themeBtn').innerHTML=dk?SVGI.sun:SVGI.moon;$('themeColor').setAttribute('content',dk?'#080b18':'#f3f4fb');if($('modeSeg'))segSet('modeSeg',dk?'dark':'light');
- var h=new Date().getHours(),he=$('hello'),g=(h<12?'Good morning':h<18?'Good afternoon':'Good evening'),nmv=String(D.settings.name||'').trim();he.textContent=g+(nmv?', ':'');if(nmv){he.appendChild(nameEl(nmv));}
+ paintHello();
  var m=ym(new Date()),mt=monthTx(m);
  var spent=mt.filter(function(t){return t.type==='expense'}).reduce(function(a,t){return a+Number(t.ntd)},0);
  var inc=mt.filter(function(t){return t.type==='income'}).reduce(function(a,t){return a+Number(t.ntd)},0);
@@ -1019,6 +1019,12 @@ function saveL(n){if(n==='accounts'){var ch=[];D.accounts.forEach(function(a){if
    ch.forEach(function(p){tl.forEach(function(t){if(t.account===p[0]){var c=Object.assign({},t,{account:p[1]});delete c._row;delete c.ntd;queue('saveTx',[c])}})});toast('Saved');return}}queue('saveList',[n,D[n].map(function(o){var c=Object.assign({},o);delete c._row;return c})]);toast('Saved')}
 function saveBudgets(){D.budgets=[].map.call(document.querySelectorAll('.bIn'),function(i){return{category:i.dataset.c,monthly:Number(i.value)||0}});saveL('budgets')}
 function manualPrice(sym){ask({title:'Price for '+sym,body:'Today\'s closing price',input:'',ok:'Save'}).then(function(p){if(!p||isNaN(parseFloat(p)))return;queue('setManualPrice',[sym,parseFloat(p)]);toast('Saved')})}
+var GREET={en:['Good morning','Good afternoon','Good evening',', '],ta:['காலை வணக்கம்','மதிய வணக்கம்','மாலை வணக்கம்',', '],zh:['早上好','下午好','晚上好','，']};
+function greetSlot(){var h=new Date().getHours();return h<12?0:h<18?1:2}
+var HELLO_SLOT=-1,HELLO_LANG='';
+function paintHello(){var he=$('hello');if(!he)return;var L=GREET[lang()]||GREET.en,sl=greetSlot(),nmv=String(D.settings.name||'').trim();HELLO_SLOT=sl;HELLO_LANG=lang();he.textContent=L[sl]+(nmv?L[3]:'');if(nmv)he.appendChild(nameEl(nmv));}
+function helloTick(){if(greetSlot()!==HELLO_SLOT||lang()!==HELLO_LANG)paintHello()}
+setInterval(helloTick,60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)helloTick()});
 var NFONTS=[['kaushan','Kaushan Script'],['yellowtail','Yellowtail'],['dancing','Dancing Script'],['satisfy','Satisfy'],['damion','Damion'],['cookie','Cookie'],['sacramento','Sacramento'],['plain','']];
 function nfFamily(k){for(var i=0;i<NFONTS.length;i++)if(NFONTS[i][0]===k)return NFONTS[i][1];return 'Kaushan Script'}
 function crownSVG(mode,spark){

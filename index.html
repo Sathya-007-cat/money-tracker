@@ -233,7 +233,7 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
       <div class="row">
         <div class="mini"><span data-i="income">Income</span><br><b id="hIncome">0</b></div>
         <div class="mini"><span data-i="today">Today</span><br><b id="hToday">0</b></div>
-        <div class="mini"><span data-i="left">Budget left</span><br><b id="hLeft">–</b></div>
+        <div class="mini" id="hLeftBox" role="button" tabindex="0" style="cursor:pointer" onclick="goBudgets()"><span data-i="left">Budget left</span><br><b id="hLeft">–</b></div>
       </div>
     </div></div></div>
     <div class="sec" style="display:flex;justify-content:space-between"><span data-i="accounts">Accounts</span><span class="mini">Tap to check balance</span></div>
@@ -363,15 +363,16 @@ body.calm .neon-ring,.neon.off .neon-ring{animation-play-state:paused}
   <div class="hint" id="qHint">Type or speak with the keyboard mic. I fill in the rest.</div>
   <div class="seg" id="typeSeg">
     <button data-v="expense" class="on" data-i="expense">Expense</button><button data-v="income" data-i="income">Income</button>
-    <button data-v="lend" data-i="lend">Lent</button><button data-v="borrow" data-i="borrow">Borrowed</button><button data-v="repay" data-i="repay">Settle</button>
+    <button data-v="lend" data-i="lend">Lent</button><button data-v="borrow" data-i="borrow">Borrowed</button><button data-v="repay" data-i="repay">Settle</button><button data-v="transfer" data-i="transfer">Transfer</button>
   </div>
   <div class="row">
     <div><label data-i="amount">Amount</label><input id="fAmount" type="number" inputmode="decimal" step="0.01"></div>
     <div style="flex:.6"><label data-i="currency">Currency</label><select id="fCur" onchange="toggleRate()"><option>NTD</option><option>INR</option></select></div>
   </div>
   <div id="rateBox" style="display:none"><label data-i="rateUsed">Rate you got (INR per 1 NTD)</label><input id="fRate" type="number" step="0.0001" placeholder="e.g. 2.76"></div>
-  <label data-i="category">Category</label><div class="chips" id="fCats"></div>
-  <label data-i="account">Paid with</label><div class="chips" id="fAccs"></div>
+  <div id="catBox"><label data-i="category">Category</label><div class="chips" id="fCats"></div></div>
+  <label data-i="account" id="accLbl">Paid with</label><div class="chips" id="fAccs"></div>
+  <div id="toBox" style="display:none"><label>To</label><div class="chips" id="fTo"></div></div>
   <div id="personBox" style="display:none"><label data-i="person">Person</label><input id="fPerson" list="peopleList"><datalist id="peopleList"></datalist></div>
   <div class="row">
     <div><label data-i="date">Date</label><input id="fDate" type="date"></div>
@@ -459,7 +460,7 @@ function flush(){if(flushing)return;if(!outbox.length){setSync();return}
    outbox.shift();saveOut();toast('Not saved: '+e.message);if(outbox.length)flush();else refresh();return}
   netDown=true;setSync();clearTimeout(retryT);retryT=setTimeout(flush,retryMs);retryMs=Math.min(retryMs*2,60000)})}
 function refresh(){if(!apiKey())return;if(outbox.length){flush();return}setSync('busy');
- api('getAll',[]).then(function(d){netDown=false;lastSync=Date.now();load(d)}).catch(function(e){if(!e.fatal)netDown=true;if(e.fatal&&e.message==='unauthorized')showSetup('This device needs the app key again.');setSync()})}
+ api('getAll',[]).then(function(d){netDown=false;lastSync=Date.now();load(d);setSync()}).catch(function(e){if(!e.fatal)netDown=true;if(e.fatal&&e.message==='unauthorized')showSetup('This device needs the app key again.');setSync()})}
 function setSync(force){var el=$('sync');if(!el)return;var n=outbox.length,txt='Synced',cls='';
  if(!navigator.onLine||(netDown&&!flushing)){cls='off';txt='Offline'+(n?' · '+n+' to save':'')}
  else if(n||flushing||force==='busy'){cls='busy';txt=n?'Saving '+n+'…':'Syncing…'}
@@ -480,6 +481,7 @@ function connectKey(){var k=$('keyIn').value.trim();if(!k){$('keyMsg').textConte
 function forgetKey(){ask({title:'Disconnect this device?',body:'The app key is removed from this device. Your data stays in your Sheet.',ok:'Disconnect',danger:true}).then(function(y){if(!y)return;
  localStorage.removeItem(KEY_LS);localStorage.removeItem(LS);location.reload()})}
 function openSet(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});$('p-set').classList.add('on');window.scrollTo(0,0);uiPage('set')}
+function goBudgets(){openMore();setTimeout(function(){var b=$('mBudgets');if(b)b.scrollIntoView({behavior:'smooth',block:'start'})},120)}
 function openMore(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});$('p-more').classList.add('on');window.scrollTo(0,0);uiPage('more')}
 function tint(name){var h=0;String(name).split('').forEach(function(c){h=(h*31+c.charCodeAt(0))>>>0});return COLORS[h%COLORS.length]}
 function mono(name){var n=String(name||'?').replace(/[^A-Za-z0-9஀-௿一-鿿 ]/g,'').trim()||'?';var w=n.split(/\s+/);
@@ -512,7 +514,7 @@ var ACC_WORDS={'EasyCard':['easy card','easycard','easy','ஈசி கார்
  'Card':['card','credit','debit','visa','கார்டு'],'Cash':['cash','கேஷ்','பணம்'],'INR account':['gpay','upi','paytm']};
 function parseQuick(s){
  var low=' '+s.toLowerCase()+' ', r={};
- var m=low.match(/(\d+(?:[.,]\d+)?)/); if(m)r.amount=parseFloat(m[1].replace(',',''));
+ var low2=low.replace(/7\s*-?\s*(?:11|eleven)/g,' seveneleven ');var m=low2.match(/(\d+(?:[.,]\d+)?)/); if(m)r.amount=parseFloat(m[1].replace(',',''));
  if(/(inr|rupee|rs\b|₹|ரூபாய்|ருபாய்)/.test(low))r.currency='INR';else if(/(ntd|nt\$|twd|டாலர்|元)/.test(low))r.currency='NTD';
  var acc=matchMap(low,ACC_WORDS); if(acc)r.account=acc;
  if(/(borrow|borrowed|கடன் வாங்க|வாங்கினேன் கடன்)/.test(low))r.type='borrow';
@@ -521,9 +523,11 @@ function parseQuick(s){
  var inc=matchMap(low,INC_WORDS); if(inc&&!r.type){r.type='income';r.category=inc}
  if(!r.category){var c=matchMap(low,CAT_WORDS); if(c)r.category=c}
  if(r.category==='Family'&&!r.currency&&/(send|sent|அனுப்ப)/.test(low))r.currency='INR';
- if(r.type==='lend'||r.type==='borrow'||r.type==='repay'){var p=s.match(/(?:to|from|கிட்ட|க்கு)\s*([A-Za-z஀-௿]+)/i)||s.match(/([A-Z][a-z]+)/);if(p)r.person=p[1]}
- if(/yesterday|நேத்து|நேற்று/.test(low)){var d=new Date();d.setDate(d.getDate()-1);r.date=d.toISOString().slice(0,10)}
- var note=s.replace(/(\d+(?:[.,]\d+)?)/,'').trim(); r.note=note;
+ if(r.type==='lend'||r.type==='borrow'||r.type==='repay'){var SKIP=/^(i|me|my|to|from|lent|lend|gave|give|given|borrowed|borrow|paid|pay|returned|return|settle|settled|back|ntd|inr|rs|cash|bank|card|money|today|yesterday|the|a|for|and)$/i;var p=null,re1=/(?:\bto|\bfrom|கிட்ட|க்கு)\s*([A-Za-z஀-௿]+)/gi,mm;while((mm=re1.exec(s))){if(!SKIP.test(mm[1])){p=mm[1];break}}
+  if(!p){var ws=s.match(/[A-Za-z஀-௿]+/g)||[];for(var wi=0;wi<ws.length;wi++){if(!SKIP.test(ws[wi])&&/^[A-Z஀-௿]/.test(ws[wi])){p=ws[wi];break}}}
+  if(p){var ex=people().filter(function(x){return x.name.toLowerCase()===p.toLowerCase()})[0];r.person=ex?ex.name:p}}
+ if(/yesterday|நேத்து|நேற்று/.test(low)){var d=new Date();d.setDate(d.getDate()-1);r.date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+ var note=m?s.replace(m[1],''):s;note=note.replace(/\s{2,}/g,' ').trim(); r.note=note;
  return r;
 }
 function matchMap(low,map){var best=null,len=0;Object.keys(map).forEach(function(k){map[k].forEach(function(w){
@@ -578,6 +582,8 @@ function openAdd(tx){if(uiStack.indexOf('sheet')<0)uiPush('sheet');$('sheet').cl
 function closeAdd(){closeAddRaw();uiDone('sheet')}
 function closeAddRaw(){$('sheet').classList.remove('on');$('bg').classList.remove('on');var fb=document.querySelector('.fab');if(fb)fb.classList.remove('open');if(document.activeElement)document.activeElement.blur()}
 function setType(t){form.type=t;document.querySelectorAll('#typeSeg button').forEach(function(b){b.classList.toggle('on',b.dataset.v===t)});
+ var tr=t==='transfer';$('toBox').style.display=tr?'block':'none';$('catBox').style.display=tr?'none':'block';$('accLbl').textContent=tr?'From':((T[lang()]||{}).account||'Paid with');
+ if(tr&&(!form.to||form.to===form.account)){var o=D.accounts.filter(function(a){return a.name!==form.account})[0];form.to=o?o.name:''}
  $('personBox').style.display=(t==='lend'||t==='borrow'||t==='repay')?'block':'none';
  if(t==='income'&&D.incomeCategories.indexOf(form.category)<0)form.category='Stipend';
  if(t==='expense'&&D.categories.indexOf(form.category)<0)form.category='Food';
@@ -586,18 +592,30 @@ function toggleRate(){$('rateBox').style.display=$('fCur').value==='INR'?'block'
 function renderChips(){var cats=form.type==='income'?D.incomeCategories:(form.type==='expense'?D.categories:[]);
  $('fCats').innerHTML=cats.map(function(c){return'<button class="chip'+(c===form.category?' on':'')+'" data-cat="'+esc(c)+'">'+(ICON[c]||'')+' '+c+'</button>'}).join('')||'<span class="mini">—</span>';
  $('fAccs').innerHTML=D.accounts.map(function(a){return'<button class="chip'+(a.name===form.account?' on':'')+'" data-acc="'+esc(a.name)+'">'+esc(a.name)+'</button>'}).join('');
+ $('fTo').innerHTML=D.accounts.map(function(a){return'<button class="chip'+(a.name===form.to?' on':'')+'" data-to="'+esc(a.name)+'">'+esc(a.name)+'</button>'}).join('');
  $('peopleList').innerHTML=people().map(function(p){return'<option value="'+esc(p.name)+'">'}).join('')}
+function normPerson(v){v=String(v||'').trim().replace(/\s+/g,' ');if(!v)return'';var ex=people().filter(function(x){return pkey(x.name)===pkey(v)})[0];return ex?ex.name:v}
 function saveForm(){var amt=parseFloat($('fAmount').value);if(!amt){toast('Amount?');return}
+ if(form.type==='transfer'){saveTransfer(amt);return}
  var cur=$('fCur').value,rate=parseFloat($('fRate').value);
  if(cur==='INR'&&!rate){toast('Enter the rate you got');return}
  var t={id:form.id||uuid(),createdAt:form.createdAt,date:$('fDate').value||todayStr(),type:form.type,amount:amt,currency:cur,rate:rate||1,
   category:(form.type==='expense'||form.type==='income')?form.category:(form.type==='lend'?'Lent':form.type==='borrow'?'Borrowed':form.type==='adjust'?'Adjustment':'Settled'),
-  account:form.account,person:$('fPerson').value.trim(),note:$('fNote').value.trim(),source:$('qText').value?'voice/text':form.source};
+  account:form.account,person:normPerson($('fPerson').value),note:$('fNote').value.trim(),source:$('qText').value?'voice/text':form.source};
  if((t.type==='lend'||t.type==='borrow'||t.type==='repay')&&!t.person){toast('Who?');return}
  closeAdd();
  if(cur==='INR'&&String(D.settings.lastRate)!==String(rate))queue('saveSetting',['lastRate',rate]);
  queue('saveTx',[t]);toast('Saved');
  checkBudget(t)}
+function saveTransfer(amt){var fr=form.account,to=form.to;if(!fr||!to||fr===to){toast('Pick two different accounts');return}
+ var cur=$('fCur').value,rate=parseFloat($('fRate').value)||Number(D.settings.lastRate)||0,fc=accCur(fr),tc=accCur(to);
+ if((cur!==fc||fc!==tc)&&!rate){toast('Enter the rate you got');return}
+ var ntd=cur==='INR'?amt/rate:amt,fa=fc===cur?amt:(fc==='INR'?ntd*rate:ntd),ta=tc===cur?amt:(tc==='INR'?ntd*rate:ntd);
+ fa=Math.round(fa*100)/100;ta=Math.round(ta*100)/100;
+ var d=$('fDate').value||todayStr(),note=$('fNote').value.replace(/\s+/g,' ').trim(),base='Transfer '+fr+' → '+to+(note?' · '+note:''),gid=uuid().slice(0,8);
+ var a={id:uuid(),date:d,type:'adjust',amount:-fa,currency:fc,rate:fc==='INR'?(rate||1):1,category:'Transfer',account:fr,person:'',note:base,source:'transfer:'+gid};
+ var b={id:uuid(),date:d,type:'adjust',amount:ta,currency:tc,rate:tc==='INR'?(rate||1):1,category:'Transfer',account:to,person:'',note:base,source:'transfer:'+gid};
+ closeAdd();queue('saveTx',[a]);queue('saveTx',[b]);toast('Moved')}
 function checkBalance(i){var a=D.accounts[i];if(!a)return;var bal=balances(),cur=bal[a.name]||0,sym=a.currency==='INR'?'₹':'NT$';
  ask({title:a.name,body:'The app shows '+sym+Math.round(cur).toLocaleString()+'. How much is really there now?',input:String(Math.round(cur)),ok:'Next'}).then(function(ans){
  if(ans===null)return;var real=parseFloat(String(ans).replace(/[^0-9.\-]/g,''));if(isNaN(real)){toast('Enter a number');return}
@@ -608,7 +626,7 @@ function checkBalance(i){var a=D.accounts[i];if(!a)return;var bal=balances(),cur
  queue('saveTx',[t]);toast('Balance updated')})})}
 function delTx(){var id=form.id;if(!id)return;ask({title:'Delete this entry?',body:'This removes it from your Sheet too.',ok:'Delete',danger:true}).then(function(y){if(!y)return;closeAdd();queue('deleteTx',[id]);toast('Deleted')})}
 function checkBudget(t){if(t.type!=='expense')return;var b=budgetOf(t.category);if(!b)return;
- var s=monthTx(ym(new Date())).filter(function(x){return x.type==='expense'&&x.category===t.category}).reduce(function(a,x){return a+Number(x.ntd)},0);
+ var s=monthTx(String(t.date).slice(0,7)).filter(function(x){return x.type==='expense'&&x.category===t.category}).reduce(function(a,x){return a+Number(x.ntd)},0);
  if(s>b)setTimeout(function(){toast(t.category+' over budget: '+money(s)+' / '+money(b))},1900);
  else if(s>b*.8)setTimeout(function(){toast(t.category+' at '+Math.round(s/b*100)+'% of budget')},1900)}
 
@@ -616,15 +634,22 @@ function checkBudget(t){if(t.type!=='expense')return;var b=budgetOf(t.category);
 var LOANT=['lend','borrow','repay'];
 function monthTx(m){return D.tx.filter(function(t){return String(t.date).slice(0,7)===m})}
 function budgetOf(c){var b=D.budgets.filter(function(x){return x.category===c})[0];return b?Number(b.monthly)||0:0}
-function balances(){var bal={};D.accounts.forEach(function(a){bal[a.name]=Number(a.opening)||0});
- D.tx.forEach(function(t){var v=Number(t.amount)||0;if(bal[t.account]===undefined)bal[t.account]=0;
-  if(t.type==='expense')bal[t.account]-=v;else if(t.type==='income'||t.type==='adjust')bal[t.account]+=v});return bal}
-function personBal(name,beforeRow){var s=0;D.tx.forEach(function(t){if(t.person!==name)return;if(beforeRow&&t._row===beforeRow)return;var v=Number(t.ntd)||0;
+function pkey(n){return String(n||'').trim().toLowerCase()}
+function accCur(n){var a=D.accounts.filter(function(x){return x.name===n})[0];return a&&a.currency==='INR'?'INR':'NTD'}
+function inAcc(t){var a=Number(t.amount)||0,ac=accCur(t.account),tc=t.currency==='INR'?'INR':'NTD';if(tc===ac)return a;
+ var ntd=Number(t.ntd);if(isNaN(ntd))ntd=tc==='INR'?a/(Number(t.rate)||1):a;return ac==='INR'?ntd*(Number(t.rate)>1?Number(t.rate):(Number(D.settings.lastRate)||1)):ntd}
+function balances(){var bal={},ps={};D.accounts.forEach(function(a){bal[a.name]=Number(a.opening)||0});
+ D.tx.forEach(function(t){var v=inAcc(t);if(bal[t.account]===undefined)bal[t.account]=0;
+  if(t.type==='expense')bal[t.account]-=v;else if(t.type==='income'||t.type==='adjust')bal[t.account]+=v;
+  else if(LOANT.indexOf(t.type)>=0){var k=pkey(t.person),s=ps[k]||0,n=Number(t.ntd)||0;
+   if(t.type==='lend'){bal[t.account]-=v;s+=n}else if(t.type==='borrow')s-=n;else if(t.type==='repay'){if(s>0){bal[t.account]+=v;s-=n}else s+=n}ps[k]=s}});return bal}
+function personBal(name,beforeRow){var s=0;D.tx.forEach(function(t){if(pkey(t.person)!==pkey(name))return;if(beforeRow&&t._row===beforeRow)return;var v=Number(t.ntd)||0;
  if(t.type==='lend')s+=v;else if(t.type==='borrow')s-=v;else if(t.type==='repay')s+=(s>0?-v:v)});return s}
-function people(){var map={};D.tx.forEach(function(t){if(!t.person)return;if(!map[t.person])map[t.person]={name:t.person,bal:0,items:[]};
- var p=map[t.person],v=Number(t.ntd)||0;if(t.type==='lend')p.bal+=v;else if(t.type==='borrow')p.bal-=v;else if(t.type==='repay')p.bal+=(p.bal>0?-v:v);p.items.push(t)});
+function people(){var map={};D.tx.forEach(function(t){if(!t.person)return;var k=pkey(t.person);if(!map[k])map[k]={name:String(t.person).trim(),bal:0,items:[]};
+ if(/^[a-z]/.test(map[k].name)&&/^[A-Z]/.test(String(t.person).trim()))map[k].name=String(t.person).trim();
+ var p=map[k],v=Number(t.ntd)||0;if(t.type==='lend')p.bal+=v;else if(t.type==='borrow')p.bal-=v;else if(t.type==='repay')p.bal+=(p.bal>0?-v:v);p.items.push(t)});
  return Object.keys(map).map(function(k){return map[k]}).sort(function(a,b){return Math.abs(b.bal)-Math.abs(a.bal)})}
-function lastPrice(sym){var ps=D.prices.filter(function(p){return String(p.symbol)===String(sym)}).sort(function(a,b){return a.date<b.date?-1:1});return ps}
+function lastPrice(sym){var by={};D.prices.forEach(function(p){if(String(p.symbol)===String(sym))by[String(p.date).slice(0,10)]=p});return Object.keys(by).sort().map(function(k){return by[k]})}
 
 /* ---------------- render ---------------- */
 function txRow(t){var sign=(t.type==='income'||t.type==='borrow'||(t.type==='adjust'&&Number(t.amount)>=0))?'+':(t.type==='repay'?'':(t.type==='adjust'?'':'−'));var cls=sign==='+'?'pos':'neg';
@@ -639,7 +664,7 @@ function render(){$('loading').style.display='none';applyLang();
  var tdy=mt.filter(function(t){return t.type==='expense'&&t.date===todayStr()}).reduce(function(a,t){return a+Number(t.ntd)},0);
  var totalBudget=D.budgets.reduce(function(a,b){return a+(Number(b.monthly)||0)},0);
  countTo($('hSpent'),spent,money);var rem=(function(){var b=balances(),x=0;D.accounts.forEach(function(a){if(a.currency!=='INR')x+=b[a.name]||0});return x})();countTo($('hRemain'),rem,function(v){return(v<-0.5?'−':'')+money(Math.abs(v))});$('hRemain').style.color=rem<0?'#fda29b':'';countTo($('hIncome'),inc,money);countTo($('hToday'),tdy,money);
- $('hLeft').textContent=totalBudget?money(totalBudget-spent):'Set budgets';
+ $('hLeft').textContent=totalBudget?money(totalBudget-spent):'Set budgets ›';
  var bal=balances();
  var totN=0,totI=0;D.accounts.forEach(function(a){var v=bal[a.name]||0;if(a.currency==='INR')totI+=v;else totN+=v});
  $('hAccounts').innerHTML=D.accounts.map(function(a,i){var v=bal[a.name]||0;var txt=a.currency==='INR'?'₹'+Math.round(v).toLocaleString():'NT$'+Math.round(v).toLocaleString();
@@ -691,14 +716,18 @@ function renderPeople(){var ps=people(),owed=0,owe=0;ps.forEach(function(p){if(p
 function togglePerson(i){var p=window._ps[i];openP=(openP===p.name)?null:p.name;renderPeople()}
 function quickSettle(i){var p=window._ps[i];if(!p||!p.bal)return;openAdd();setType('repay');$('fPerson').value=p.name;$('fAmount').value=Math.round(Math.abs(p.bal))}
 function renderMore(){segSet('langSeg',lang());$('myName').value=D.settings.name||'';segSet('curSeg',dispCur());$('dispRate').value=D.settings.displayRate||'';
- $('mAccounts').innerHTML=D.accounts.map(function(a,i){return'<div class="row" style="margin:6px 0"><input value="'+esc(a.name)+'" onchange="D.accounts['+i+'].name=this.value"><input type="number" value="'+a.opening+'" title="Opening balance" onchange="D.accounts['+i+'].opening=this.value" style="flex:.6"><select onchange="D.accounts['+i+'].currency=this.value" style="flex:.5"><option'+(a.currency!=='INR'?' selected':'')+'>NTD</option><option'+(a.currency==='INR'?' selected':'')+'>INR</option></select></div>'}).join('')+
+ $('mAccounts').innerHTML=D.accounts.map(function(a,i){return'<div class="row" style="margin:6px 0"><input value="'+esc(a.name)+'" onchange="renameAcc('+i+',this.value)"><input type="number" value="'+a.opening+'" title="Opening balance" onchange="D.accounts['+i+'].opening=this.value" style="flex:.6"><select onchange="D.accounts['+i+'].currency=this.value" style="flex:.5"><option'+(a.currency!=='INR'?' selected':'')+'>NTD</option><option'+(a.currency==='INR'?' selected':'')+'>INR</option></select></div>'}).join('')+
   '<div class="hint">Name · opening balance · currency</div><div class="row"><button class="btn ghost" onclick="D.accounts.push({name:\'New\',opening:0,currency:\'NTD\'});renderMore()">＋ Add</button><button class="btn" onclick="saveL(\'accounts\')">Save</button></div>';
  $('mBudgets').innerHTML=D.categories.map(function(c){return'<div class="row" style="margin:6px 0;align-items:center"><span>'+(ICON[c]||'')+' '+c+'</span><input type="number" value="'+(budgetOf(c)||'')+'" placeholder="0" data-c="'+c+'" class="bIn" style="flex:.7"></div>'}).join('')+
   '<button class="btn" onclick="saveBudgets()">Save budgets</button>';
  $('mStocks').innerHTML=D.stocks.map(function(s,i){return'<div class="row" style="margin:6px 0"><input value="'+esc(s.symbol)+'" onchange="D.stocks['+i+'].symbol=this.value" style="flex:.6"><input type="number" value="'+s.shares+'" onchange="D.stocks['+i+'].shares=this.value" style="flex:.5"><input type="number" value="'+s.avgCost+'" onchange="D.stocks['+i+'].avgCost=this.value" style="flex:.6"><button class="iconbtn" onclick="manualPrice(\''+esc(s.symbol)+'\')" title="Set today price">✎</button></div>'}).join('')+
   '<div class="hint">Code · shares · avg cost. ✎ sets today\'s price by hand if auto price is missing.</div><div class="row"><button class="btn ghost" onclick="D.stocks.push({symbol:\'\',name:\'\',shares:0,avgCost:0});renderMore()">＋ Add</button><button class="btn" onclick="saveL(\'stocks\')">Save</button></div>'}
 function segSet(id,v){document.querySelectorAll('#'+id+' button').forEach(function(b){b.classList.toggle('on',b.dataset.v===v)})}
-function saveL(n){queue('saveList',[n,D[n].map(function(o){var c=Object.assign({},o);delete c._row;return c})]);toast('Saved')}
+var accRen={};
+function renameAcc(i,v){v=String(v).trim();var a=D.accounts[i];if(!a||!v)return;if(a._orig===undefined)a._orig=a.name;a.name=v}
+function saveL(n){if(n==='accounts'){var ch=[];D.accounts.forEach(function(a){if(a._orig!==undefined&&a._orig!==a.name)ch.push([a._orig,a.name]);delete a._orig});
+  if(ch.length){var tl=D.tx.slice();queue('saveList',[n,D[n].map(function(o){var c=Object.assign({},o);delete c._row;return c})]);
+   ch.forEach(function(p){tl.forEach(function(t){if(t.account===p[0]){var c=Object.assign({},t,{account:p[1]});delete c._row;delete c.ntd;queue('saveTx',[c])}})});toast('Saved');return}}queue('saveList',[n,D[n].map(function(o){var c=Object.assign({},o);delete c._row;return c})]);toast('Saved')}
 function saveBudgets(){D.budgets=[].map.call(document.querySelectorAll('.bIn'),function(i){return{category:i.dataset.c,monthly:Number(i.value)||0}});saveL('budgets')}
 function manualPrice(sym){ask({title:'Price for '+sym,body:'Today\'s closing price',input:'',ok:'Save'}).then(function(p){if(!p||isNaN(parseFloat(p)))return;queue('setManualPrice',[sym,parseFloat(p)]);toast('Saved')})}
 function saveSet(k,v){queue('saveSetting',[k,v])}
@@ -738,6 +767,7 @@ function showPage(id){var pg=$('p-'+id);if(!pg)return;document.querySelectorAll(
 /* chip pickers: delegated (inline handlers saw button.form=null instead of window.form) */
 $('fCats').addEventListener('click',function(e){var b=e.target.closest('button[data-cat]');if(!b)return;form.category=b.dataset.cat;renderChips()});
 $('fAccs').addEventListener('click',function(e){var b=e.target.closest('button[data-acc]');if(!b)return;form.account=b.dataset.acc;renderChips()});
+$('fTo').addEventListener('click',function(e){var b=e.target.closest('button[data-to]');if(!b)return;form.to=b.dataset.to;renderChips()});
 /* battery saver: neon spins while the app is open and visible; pauses when the app is closed/backgrounded or the card is off-screen */
 (function(){var b=document.body;
  function calm(){b.classList.toggle('calm',document.hidden)}
@@ -775,7 +805,7 @@ function lkShow(mode){lkMode=mode;lkBuf='';lkDots();$('lkMsg').textContent='';
  $('lkBio').style.visibility=(mode==='unlock'&&Lk&&Lk.cred)?'visible':'hidden';
  $('lkAlt').textContent=mode==='unlock'?'Forgot PIN?':'Cancel';$('lock').classList.add('on')}
 function lkHide(){var wasSet=lkMode!=='unlock';$('lock').classList.remove('on');lkBuf='';lkDots();if(wasSet){lkMode='unlock';uiDone('lockset')}}
-function lockNow(){if(!Lk||$('lock').classList.contains('on'))return;closeAdd();lkShow('unlock');if(Lk.cred)setTimeout(bioUnlock,250)}
+function lockNow(){if(!Lk||$('lock').classList.contains('on'))return;closeAdd();var mb=document.querySelector('.mbg.on');if(mb&&$('mNo'))$('mNo').click();lkShow('unlock');if(Lk.cred)setTimeout(bioUnlock,250)}
 function lkBad(m){var d=$('lkDots');d.classList.remove('bad');void d.offsetWidth;d.classList.add('bad');lkBuf='';setTimeout(lkDots,200);$('lkMsg').textContent=m}
 function lkDigit(k){if(lkMode==='unlock'&&Date.now()<lkUntil){$('lkMsg').textContent='Too many tries. Wait '+Math.ceil((lkUntil-Date.now())/1000)+' s.';return}
  if(lkBuf.length>=4)return;lkBuf+=k;lkDots();if(lkBuf.length<4)return;var pin=lkBuf;

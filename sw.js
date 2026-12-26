@@ -1,32 +1,34 @@
 // Keeps the app shell on the phone so it opens instantly and works offline.
 // Data requests (to script.google.com) are never cached here.
-var CACHE = 'money-v32';
+var CACHE = 'money-v33', KEEP = 'money-static-1';
 var SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL.map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
-    return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(ks.filter(function (k) { return k !== CACHE && k !== KEEP; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
+function save(name, req, res) {
+  if (res && (res.ok || (name === KEEP && res.type === 'opaque'))) { var copy = res.clone(); caches.open(name).then(function (c) { c.put(req, copy); }); }
+  return res;
+}
 self.addEventListener('fetch', function (e) {
   var req = e.request, url = new URL(req.url);
   if (req.method !== 'GET') return;
-  if (url.origin === location.origin && url.pathname.indexOf('/fonts/') >= 0) {
-    // Fonts never change: cache first.
-    e.respondWith(caches.match(req).then(function (r) {
-      return r || fetch(req).then(function (res) { if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); } return res; });
-    }));
-  } else if (url.origin === location.origin) {
-    // Network first for the page (so updates arrive), cache as fallback.
-    e.respondWith(fetch(req).then(function (res) {
-      if (res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
-      return res;
-    }).catch(function () { return caches.match(req, { ignoreSearch: true }).then(function (r) { return r || caches.match('./'); }); }));
-  } else if (url.hostname === 'cdn.jsdelivr.net') {
-    e.respondWith(caches.match(req).then(function (r) {
-      return r || fetch(req).then(function (res) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); return res; });
+  var own = url.origin === location.origin;
+  if ((own && url.pathname.indexOf('/fonts/') >= 0) || url.hostname === 'cdn.jsdelivr.net') {
+    // Fonts and the QR scanner never change: cache first, kept across app updates.
+    e.respondWith(caches.match(req).then(function (r) { return r || fetch(req).then(function (res) { return save(KEEP, req, res); }); }));
+  } else if (own) {
+    // Newest version first, but never wait more than 2.5 s on a weak signal: then open the saved copy.
+    var net = fetch(req).then(function (res) { return save(CACHE, req, res); });
+    var saved = function () { return caches.match(req, { ignoreSearch: true }).then(function (r) { return r || (req.mode === 'navigate' ? caches.match('./') : undefined); }); };
+    e.waitUntil(net.catch(function () {}));
+    e.respondWith(new Promise(function (done) {
+      var t = setTimeout(function () { saved().then(function (r) { if (r) done(r); }); }, 2500);
+      net.then(function (res) { clearTimeout(t); done(res); }, function () { clearTimeout(t); saved().then(function (r) { done(r || Response.error()); }); });
     }));
   }
 });

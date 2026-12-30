@@ -305,7 +305,7 @@ html:lang(ta) nav button{font-size:10px}html:lang(ta) #typeSeg button{font-size:
 var LOG_LS='mt_log',APP_V='v34';
 function logEv(k,m){try{var l=JSON.parse(localStorage.getItem(LOG_LS))||[];l.push([new Date().toISOString().slice(0,19)+'Z',k,String(m||'').slice(0,140)]);localStorage.setItem(LOG_LS,JSON.stringify(l.slice(-40)))}catch(e){}}
 function trouble(m,reload){var L=document.getElementById('loading');if(!L)return;L.style.display='grid';L.classList.add('bad');document.getElementById('ldMsg').textContent=m;
- document.getElementById('ldBtn').onclick=function(){if(reload||!window.appUp){location.reload();return}L.classList.remove('bad');refresh()}}
+ document.getElementById('ldBtn').onclick=function(){if(reload||!window.appUp){location.reload();return}L.classList.remove('bad');document.getElementById('ldMsg').textContent='';refresh()}}
 window.addEventListener('error',function(e){if(!e.message||/ResizeObserver/.test(e.message))return;logEv('error',e.message+' @'+(e.lineno||0));if(!window.appUp)trouble('The app could not start. Your saved entries are safe.',true)});
 window.addEventListener('unhandledrejection',function(e){logEv('promise',e.reason&&e.reason.message||e.reason)});
 setTimeout(function(){if(!window.appUp){logEv('slow','start took over 12 s');trouble('The app is taking too long to start. Your saved entries are safe.',true)}},12000);
@@ -589,7 +589,8 @@ function queue(fn,args){queueAll([[fn,args]])}
 function queueAll(l){lastDraw='';l.forEach(function(x){var op={fn:x[0],args:x[1],at:Date.now()};applyOp(op);outbox.push(op)});saveOut();cache();render();flush()}
 var BAD_ENTRY=/bad (type|amount|date|list|sheet|key|price)|unknown function/;
 var doneN=0,refT=null,refMs=5000,refId=0;
-function draw(d){try{load(d);return true}catch(e){logEv('draw',e.message);if(!window.drawn)trouble('The app could not show your data. It is safe in your Sheet.',true);return false}}
+function hideLoad(){var L=$('loading');L.style.display='none';L.classList.remove('bad');$('ldMsg').textContent=''}
+function draw(d){try{load(d);if(window.drawn)hideLoad();return true}catch(e){lastDraw='';logEv('draw',e.message);if(!window.drawn)trouble('The app could not show your data. It is safe in your Sheet.',true);return false}}
 var netDown=false,flushing=false,retryMs=3000,retryT=null,lastSync=0;
 function flush(){if(flushing)return;if(!outbox.length){setSync();return}
  if(!navigator.onLine){setSync();return}
@@ -605,7 +606,7 @@ function refresh(){if(!apiKey())return;clearTimeout(refT);if(outbox.length){flus
  api('getAll',[]).then(function(d){if(id!==refId)return;netDown=false;refMs=5000;if(n!==doneN){refresh();return}lastSync=Date.now();draw(d);setSync()},
  function(e){if(id!==refId)return;if(e.fatal&&e.message==='unauthorized'){setSync();showSetup('This device needs the app key again.');return}
   netDown=true;setSync();if(!window.drawn)noData();refT=setTimeout(function(){if(!document.hidden)refresh()},refMs);refMs=Math.min(refMs*2,60000)})}
-function noData(){trouble(navigator.onLine?'Your Sheet is not answering. Check Wi-Fi or mobile data. I keep trying.':'No internet. Your data is safe in your Sheet.')}
+function noData(){trouble(navigator.onLine?'Your Sheet is not answering. Check Wi‑Fi or mobile data. I keep trying.':'No internet. Your data is safe in your Sheet.')}
 function syncTap(){netDown=false;retryMs=3000;refMs=5000;clearTimeout(retryT);refresh()}
 function problemText(){var l=[];try{l=JSON.parse(localStorage.getItem(LOG_LS))||[]}catch(e){}
  return'Money Tracker '+APP_V+'\n'+navigator.userAgent+'\nonline: '+navigator.onLine+', waiting to save: '+outbox.length+', last sync: '+(lastSync?new Date(lastSync).toISOString().slice(0,19)+'Z':'none')+'\n'+(l.length?l.map(function(x){return x.join('  ')}).join('\n'):'No problems recorded')}
@@ -922,7 +923,7 @@ function render(){applyLang();
  var rec=D.tx.filter(function(t){return LOANT.indexOf(t.type)<0}).sort(newest).slice(0,6);
  $('hRecent').innerHTML=rec.length?rec.map(txRow).join(''):'<div class="empty">No entries yet. Tap + and say "lunch 120".</div>';
  ['activity','stats','people','det','stk'].forEach(function(id){if(pageOn(id))drawPage(id)});renderSug();var ae=document.activeElement,npi=$('nextPay');if(npi&&ae!==npi)npi.value=nextPayStr();if(!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&($('p-more').contains(ae)||$('p-set').contains(ae)))&&(pageOn('more')||pageOn('set')))renderMore();
- window.drawn=1;var L=$('loading');L.style.display='none';L.classList.remove('bad')}
+ window.drawn=1;hideLoad()}
 function shiftMonth(n){SP.end=null;SP.sel=null;curMonth=new Date(curMonth.getFullYear(),curMonth.getMonth()+n,1);if(pageOn('activity'))renderActivity();if(pageOn('stats'))renderStats()}
 function renderActivity(){var m=ym(curMonth);$('aMonth').textContent=curMonth.toLocaleDateString(undefined,{year:'numeric',month:'long'});
  var q=($('aSearch').value||'').toLowerCase();
